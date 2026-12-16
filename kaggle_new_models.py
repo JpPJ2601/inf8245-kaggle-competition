@@ -77,15 +77,28 @@ def train_network(x, y, x_query, groups, autoencoder=False):
         return model(qt).cpu().numpy() * ys + ym
 
 
+def svr_prediction(x, residual, q):
+    from sklearn.decomposition import PCA
+    from sklearn.svm import SVR
+
+    output_components = min(16, len(x) - 1, residual.shape[1])
+    if output_components < 1:
+        raise ValueError("Insufficient samples for SVR.")
+    pca = PCA(n_components=output_components, svd_solver="randomized", random_state=42)
+    latent = pca.fit_transform(residual)
+    latent_pred = np.column_stack([
+        SVR(kernel="rbf", C=1, epsilon=0.05, gamma="scale").fit(x, latent[:, j]).predict(q)
+        for j in range(output_components)
+    ])
+    return pca.inverse_transform(latent_pred) + 0.25 * q
+
+
 def pair_models(x, y, q, groups):
     from sklearn.cross_decomposition import PLSRegression
-    from sklearn.decomposition import PCA
     from sklearn.linear_model import MultiTaskElasticNet
-    from sklearn.svm import SVR
 
     residual = y - 0.25 * x
     components = min(16, len(x) - 1, x.shape[1], y.shape[1])
-    output_components = min(16, len(x) - 1, y.shape[1])
     if components < 1:
         raise ValueError("Insufficient samples for pair models.")
     result = {}
@@ -108,13 +121,7 @@ def pair_models(x, y, q, groups):
     predictor.fit(x, residual)
     result["multitask_elasticnet"] = predictor.predict(q) + 0.25 * q
 
-    pca = PCA(n_components=output_components, svd_solver="randomized", random_state=42)
-    latent = pca.fit_transform(residual)
-    latent_pred = np.column_stack([
-        SVR(kernel="rbf", C=1, epsilon=0.05, gamma="scale").fit(x, latent[:, j]).predict(q)
-        for j in range(output_components)
-    ])
-    result["svr_rbf_pca16"] = pca.inverse_transform(latent_pred) + 0.25 * q
+    result["svr_rbf_pca16"] = svr_prediction(x, residual, q)
 
     latent_x, latent_q, fit = train_network(x, x, q, groups, autoencoder=True)
     # Keep the encoder's early-stopping labels out of the downstream ridge fit.
@@ -189,7 +196,9 @@ def pairwise_models(observed, queries, genes):
     return {name: value / counts[name][:, None] for name, value in sums.items()}
 
 
-def multitask_models(observed, queries, genes, basal):
+def multitask_models(observed, queries, genes, basal, modes=("multitask_onehot", "multitask_basal")):
+    if not modes or any(mode not in ("multitask_onehot", "multitask_basal") for mode in modes):
+        raise ValueError("Invalid multitask modes.")
     observed, queries = observed.reset_index(drop=True), queries.reset_index(drop=True)
     values = response_matrix(observed, genes)
     indexes = {line: dict(zip(group.target_gene, group.index)) for line, group in observed.groupby("line")}
@@ -240,7 +249,7 @@ def multitask_models(observed, queries, genes, basal):
     weights = np.array([np.sqrt(cells[idx] / medians[entry[1]])
                         for idx, entry in zip(query_source, query_rows)])
     result = {}
-    for mode in ("multitask_onehot", "multitask_basal"):
+    for mode in modes:
         def features(entries):
             if mode == "multitask_onehot":
                 eye = np.eye(len(lines))

@@ -52,6 +52,10 @@ class NewModelTests(unittest.TestCase):
         outputs = multitask_models(observed, query, genes, basal)
         self.assertEqual(set(outputs), {"multitask_onehot", "multitask_basal"})
         self.assertTrue(all(p.shape == (1, 3) and np.isfinite(p).all() for p in outputs.values()))
+        single = multitask_models(observed, query, genes, basal, modes=("multitask_onehot",))
+        np.testing.assert_allclose(single["multitask_onehot"], outputs["multitask_onehot"], atol=1e-8)
+        with self.assertRaisesRegex(ValueError, "modes"):
+            multitask_models(observed, query, genes, basal, modes=("invalid",))
         with self.assertRaisesRegex(ValueError, "basal"):
             multitask_models(observed, query, genes, basal.iloc[:2])
 

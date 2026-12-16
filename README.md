@@ -108,6 +108,15 @@ Validation groups have already informed development, so results are
 exploratory, not independent. The notebook embeds source snapshots; update
 them when their corresponding Python files change.
 
+For the two previously evaluated 10% multitask-onehot and 10% SVR blends,
+run `python prepare_final_candidates.py` in an environment with PyTorch and
+scikit-learn available. This trains both candidates on all released data and
+writes `outputs/submission_multitask_blend.csv` and
+`outputs/submission_svr_blend.csv`, verifying the saved files against the
+sample submission. Scores may differ across numerical platforms; public
+leaderboard results and any final selection must be checked on Kaggle. If the
+course requires notebook reproduction, update `final.ipynb` accordingly.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
