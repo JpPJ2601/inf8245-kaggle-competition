@@ -150,6 +150,21 @@ development and are not independent. The 0.634 threshold is a screening rule,
 not a guarantee of leaderboard performance. Results are saved to
 `outputs/structure_experiment.json`; the script does not change submissions.
 
+Run `python experiment_error_stack.py` to analyze the baseline, the
+target-dependent source-weighting candidate, tensor factorization and an
+all-gene kernel. It saves response-gene squared directional errors and
+knockdown-gene Pearson scores for the selection set, as well as scores by
+destination line and truth-magnitude tercile and pairwise directional-error
+correlations. Truth magnitude is used only for analysis. The stack filters
+components with error correlation at least 0.98 within each meta-training
+fold and learns nonnegative simplex weights by regularized least squares.
+Selection scores use three-fold gene-grouped cross-fitting; reporting and the
+additional diagnostic use weights trained on all selection genes. All these
+splits have informed development, and the candidate family was preselected
+using earlier results, so none is an untouched evaluation. Outputs are
+`outputs/error_stack_experiment.json`, `outputs/structure_gene_errors_selection.csv`
+and `outputs/structure_target_errors_selection.csv`.
+
 To generate a separate experimental submission using the parameters selected
 in this experiment, run:
 

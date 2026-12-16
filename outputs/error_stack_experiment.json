@@ -1,0 +1,171 @@
+{
+  "results": {
+    "baseline": {
+      "selection": 0.631622769775685,
+      "reporting": 0.6359045529845714,
+      "diagnostic": 0.6180093739145499
+    },
+    "adaptive": {
+      "selection": 0.6273692891320045,
+      "reporting": 0.6262180612409808,
+      "diagnostic": 0.6104405617921083
+    },
+    "tensor48": {
+      "selection": 0.5674244507283315,
+      "reporting": 0.5798231514872061,
+      "diagnostic": 0.5545433922456984
+    },
+    "allgene": {
+      "selection": 0.624905583530235,
+      "reporting": 0.6313315956215508,
+      "diagnostic": 0.6127567558670749
+    },
+    "stack_oof": {
+      "selection": 0.6307485440826897,
+      "reporting": 0.6346642690000894,
+      "diagnostic": 0.6157851110454567
+    }
+  },
+  "selection_error_analysis": {
+    "by_line": {
+      "HepG2": {
+        "n": 157,
+        "baseline": 0.6440757918599458,
+        "adaptive": 0.6300553855904277,
+        "tensor48": 0.5762047818912093,
+        "allgene": 0.6414559887783745,
+        "stack_oof": 0.6401880701833506
+      },
+      "Jurkat": {
+        "n": 127,
+        "baseline": 0.5561438434058664,
+        "adaptive": 0.5561350790434753,
+        "tensor48": 0.5083078811024784,
+        "allgene": 0.5494801402954247,
+        "stack_oof": 0.5576246894872253
+      },
+      "K562": {
+        "n": 134,
+        "baseline": 0.6666636060878771,
+        "adaptive": 0.6654804605360706,
+        "tensor48": 0.5982985484927636,
+        "allgene": 0.6597779121346254,
+        "stack_oof": 0.6646111051340282
+      },
+      "RPE1": {
+        "n": 142,
+        "baseline": 0.6522933832679686,
+        "adaptive": 0.6521448565202148,
+        "tensor48": 0.5814537693866246,
+        "allgene": 0.641157172501183,
+        "stack_oof": 0.6537565775681886
+      }
+    },
+    "magnitude_is_truth_not_available_at_prediction": true,
+    "by_magnitude": [
+      {
+        "bin": 1,
+        "n": 187,
+        "min_norm": 0.7227821885102315,
+        "max_norm": 1.8614622544128014,
+        "baseline": 0.576324099369823,
+        "adaptive": 0.5622570403558883,
+        "tensor48": 0.5225287911832285,
+        "allgene": 0.5772110488488845,
+        "stack_oof": 0.5748593681093249
+      },
+      {
+        "bin": 2,
+        "n": 186,
+        "min_norm": 1.8725131140862032,
+        "max_norm": 2.926870401786956,
+        "baseline": 0.5863989899914186,
+        "adaptive": 0.5874919772519361,
+        "tensor48": 0.5196117407132802,
+        "allgene": 0.5775202231144299,
+        "stack_oof": 0.5853347177541391
+      },
+      {
+        "bin": 3,
+        "n": 187,
+        "min_norm": 2.9370561499950556,
+        "max_norm": 10.437730616754212,
+        "baseline": 0.7319033815712451,
+        "adaptive": 0.7321456021310763,
+        "tensor48": 0.6598771373472286,
+        "allgene": 0.7197320809781079,
+        "stack_oof": 0.7318086916983557
+      }
+    ],
+    "error_correlations": {
+      "baseline": {
+        "baseline": 1.0,
+        "adaptive": 0.9555960284544069,
+        "tensor48": 0.8430933558398311,
+        "allgene": 0.9835448642535897,
+        "stack_oof": 0.9914878725731183
+      },
+      "adaptive": {
+        "baseline": 0.955596028454407,
+        "adaptive": 1.0,
+        "tensor48": 0.8302364406960949,
+        "allgene": 0.9261465163204624,
+        "stack_oof": 0.9685044306275228
+      },
+      "tensor48": {
+        "baseline": 0.8430933558398311,
+        "adaptive": 0.8302364406960949,
+        "tensor48": 0.9999999999999998,
+        "allgene": 0.8362729975952847,
+        "stack_oof": 0.8956168791118814
+      },
+      "allgene": {
+        "baseline": 0.9835448642535898,
+        "adaptive": 0.9261465163204624,
+        "tensor48": 0.8362729975952847,
+        "allgene": 1.0,
+        "stack_oof": 0.9731725583930692
+      },
+      "stack_oof": {
+        "baseline": 0.9914878725731182,
+        "adaptive": 0.9685044306275229,
+        "tensor48": 0.8956168791118814,
+        "allgene": 0.9731725583930692,
+        "stack_oof": 1.0
+      }
+    }
+  },
+  "stack_weights_trained_on_selection": {
+    "baseline": 0.6166099422449791,
+    "adaptive": 0.1961377164084724,
+    "tensor48": 0.1872523413465485,
+    "allgene": 0.0
+  },
+  "selection_crossfit_weights": {
+    "0": {
+      "baseline": 0.6014872366034789,
+      "adaptive": 0.20445441496629563,
+      "tensor48": 0.19405834843022546,
+      "allgene": 0.0
+    },
+    "1": {
+      "baseline": 0.6126282352976813,
+      "adaptive": 0.2115632440370207,
+      "tensor48": 0.17580852066529806,
+      "allgene": 0.0
+    },
+    "2": {
+      "baseline": 0.6362860490401797,
+      "adaptive": 0.17126859744128808,
+      "tensor48": 0.19244535351853226,
+      "allgene": 0.0
+    }
+  },
+  "notes": [
+    "Base models train on fold=train; meta weights are cross-fitted by gene within selection.",
+    "Candidates with error correlation >= 0.98 to an already selected component are removed within each meta-training fold.",
+    "Reporting and diagnostic were previously used and are not independent.",
+    "Component choices were informed by earlier results; correlations are descriptive.",
+    "Magnitude bins use ground truth and cannot be used as prediction features."
+  ]
+}
