@@ -1,0 +1,332 @@
+{
+  "selection_rule": "maximum official selection score",
+  "selected": "bandwidth0.5_penalty0.001_linear0.4",
+  "baseline": "bandwidth1_penalty0.001_linear0.25",
+  "candidates": {
+    "bandwidth0.5_penalty0.0003_linear0.1": {
+      "official": {
+        "selection": 0.6256534457598744,
+        "reporting": 0.6271849399530438,
+        "overall": 0.6264537918301326
+      },
+      "diagnostic": {
+        "selection": 0.6202251055448956,
+        "reporting": 0.5883559671649929,
+        "overall": 0.6045409814502677
+      }
+    },
+    "bandwidth0.5_penalty0.0003_linear0.25": {
+      "official": {
+        "selection": 0.6290484730360213,
+        "reporting": 0.6314227618354775,
+        "overall": 0.6302892565262742
+      },
+      "diagnostic": {
+        "selection": 0.6242021461876058,
+        "reporting": 0.5924499877538228,
+        "overall": 0.6085755927737304
+      }
+    },
+    "bandwidth0.5_penalty0.0003_linear0.4": {
+      "official": {
+        "selection": 0.6307776447989615,
+        "reporting": 0.6339193181835068,
+        "overall": 0.6324194570621552
+      },
+      "diagnostic": {
+        "selection": 0.6264879568238195,
+        "reporting": 0.5948090277232727,
+        "overall": 0.6108974426004659
+      }
+    },
+    "bandwidth0.5_penalty0.001_linear0.1": {
+      "official": {
+        "selection": 0.6291613571190735,
+        "reporting": 0.631714535629172,
+        "overall": 0.6304956268775479
+      },
+      "diagnostic": {
+        "selection": 0.6226591636075388,
+        "reporting": 0.593083987413105,
+        "overall": 0.608103993397901
+      }
+    },
+    "bandwidth0.5_penalty0.001_linear0.25": {
+      "official": {
+        "selection": 0.6307738324986291,
+        "reporting": 0.6339240868937266,
+        "overall": 0.6324201291262461
+      },
+      "diagnostic": {
+        "selection": 0.6249824964353365,
+        "reporting": 0.5949594648674077,
+        "overall": 0.6102069180310806
+      }
+    },
+    "bandwidth0.5_penalty0.001_linear0.4": {
+      "official": {
+        "selection": 0.6311718675399068,
+        "reporting": 0.6348573873646115,
+        "overall": 0.6330978894090832
+      },
+      "diagnostic": {
+        "selection": 0.6260631061487976,
+        "reporting": 0.5956296472890655,
+        "overall": 0.611085539460462
+      }
+    },
+    "bandwidth0.5_penalty0.003_linear0.1": {
+      "official": {
+        "selection": 0.625565166325838,
+        "reporting": 0.6300852752583198,
+        "overall": 0.6279273374900421
+      },
+      "diagnostic": {
+        "selection": 0.6161316137798288,
+        "reporting": 0.5881134985231726,
+        "overall": 0.6023427378038124
+      }
+    },
+    "bandwidth0.5_penalty0.003_linear0.25": {
+      "official": {
+        "selection": 0.6272834983253591,
+        "reporting": 0.6319971464071911,
+        "overall": 0.6297468114320625
+      },
+      "diagnostic": {
+        "selection": 0.6191859186846397,
+        "reporting": 0.5902807641034837,
+        "overall": 0.6049604938858587
+      }
+    },
+    "bandwidth0.5_penalty0.003_linear0.4": {
+      "official": {
+        "selection": 0.6279911079833641,
+        "reporting": 0.6328455676544055,
+        "overall": 0.6305280080501572
+      },
+      "diagnostic": {
+        "selection": 0.6211624606634921,
+        "reporting": 0.5914797576003737,
+        "overall": 0.6065543720243739
+      }
+    },
+    "bandwidth1_penalty0.0003_linear0.1": {
+      "official": {
+        "selection": 0.622385169155423,
+        "reporting": 0.6238886282373621,
+        "overall": 0.6231708643107756
+      },
+      "diagnostic": {
+        "selection": 0.6189696421961015,
+        "reporting": 0.5881279907999187,
+        "overall": 0.603791187039434
+      }
+    },
+    "bandwidth1_penalty0.0003_linear0.25": {
+      "official": {
+        "selection": 0.6260649514632951,
+        "reporting": 0.6284711601024784,
+        "overall": 0.6273224159951104
+      },
+      "diagnostic": {
+        "selection": 0.6228624713673442,
+        "reporting": 0.592144256387183,
+        "overall": 0.6077447643879132
+      }
+    },
+    "bandwidth1_penalty0.0003_linear0.4": {
+      "official": {
+        "selection": 0.6282234508173474,
+        "reporting": 0.6314279347084634,
+        "overall": 0.6298980873265154
+      },
+      "diagnostic": {
+        "selection": 0.6251745226296083,
+        "reporting": 0.5944651500583981,
+        "overall": 0.6100611673661738
+      }
+    },
+    "bandwidth1_penalty0.001_linear0.1": {
+      "official": {
+        "selection": 0.6282283333299443,
+        "reporting": 0.6301847309152266,
+        "overall": 0.6292507303630032
+      },
+      "diagnostic": {
+        "selection": 0.6231542394369354,
+        "reporting": 0.5944407929332047,
+        "overall": 0.6090231621300896
+      }
+    },
+    "bandwidth1_penalty0.001_linear0.25": {
+      "official": {
+        "selection": 0.6293252725531496,
+        "reporting": 0.631992212257402,
+        "overall": 0.6307189929612542
+      },
+      "diagnostic": {
+        "selection": 0.6246451195049978,
+        "reporting": 0.5955420094817423,
+        "overall": 0.6103222726271481
+      }
+    },
+    "bandwidth1_penalty0.001_linear0.4": {
+      "official": {
+        "selection": 0.6294865739476787,
+        "reporting": 0.6327957091486879,
+        "overall": 0.6312159003570723
+      },
+      "diagnostic": {
+        "selection": 0.6251719047230927,
+        "reporting": 0.5956346302387445,
+        "overall": 0.6106353875161591
+      }
+    },
+    "bandwidth1_penalty0.003_linear0.1": {
+      "official": {
+        "selection": 0.6248580952096771,
+        "reporting": 0.6285761799325628,
+        "overall": 0.6268011352225747
+      },
+      "diagnostic": {
+        "selection": 0.617074708443388,
+        "reporting": 0.5893341290069806,
+        "overall": 0.603422419349439
+      }
+    },
+    "bandwidth1_penalty0.003_linear0.25": {
+      "official": {
+        "selection": 0.6259102680353619,
+        "reporting": 0.6299804140605462,
+        "overall": 0.6280372923434931
+      },
+      "diagnostic": {
+        "selection": 0.6190444157355971,
+        "reporting": 0.5906466886470751,
+        "overall": 0.6050687170407548
+      }
+    },
+    "bandwidth1_penalty0.003_linear0.4": {
+      "official": {
+        "selection": 0.6262700156924491,
+        "reporting": 0.6306381092911085,
+        "overall": 0.6285527449132319
+      },
+      "diagnostic": {
+        "selection": 0.6202686055473244,
+        "reporting": 0.5912205499426871,
+        "overall": 0.6059728532310934
+      }
+    },
+    "bandwidth2_penalty0.0003_linear0.1": {
+      "official": {
+        "selection": 0.6212823056613522,
+        "reporting": 0.6234095578255776,
+        "overall": 0.6223939898699372
+      },
+      "diagnostic": {
+        "selection": 0.617965174064033,
+        "reporting": 0.5892047245097194,
+        "overall": 0.6038109646075387
+      }
+    },
+    "bandwidth2_penalty0.0003_linear0.25": {
+      "official": {
+        "selection": 0.624516323971742,
+        "reporting": 0.6273684193601888,
+        "overall": 0.6260068051934965
+      },
+      "diagnostic": {
+        "selection": 0.6213544171730655,
+        "reporting": 0.592378864404059,
+        "overall": 0.6070943465077685
+      }
+    },
+    "bandwidth2_penalty0.0003_linear0.4": {
+      "official": {
+        "selection": 0.6264745850481105,
+        "reporting": 0.6299771961636694,
+        "overall": 0.6283050203540249
+      },
+      "diagnostic": {
+        "selection": 0.623418751971467,
+        "reporting": 0.5940950554867802,
+        "overall": 0.608987345351793
+      }
+    },
+    "bandwidth2_penalty0.001_linear0.1": {
+      "official": {
+        "selection": 0.625802323461893,
+        "reporting": 0.6285509835304994,
+        "overall": 0.6272387502496642
+      },
+      "diagnostic": {
+        "selection": 0.6203938358614336,
+        "reporting": 0.5926442385214724,
+        "overall": 0.6067371086833191
+      }
+    },
+    "bandwidth2_penalty0.001_linear0.25": {
+      "official": {
+        "selection": 0.6267079561861587,
+        "reporting": 0.6299690287017643,
+        "overall": 0.6284121654377071
+      },
+      "diagnostic": {
+        "selection": 0.6217496227759429,
+        "reporting": 0.5934718533648299,
+        "overall": 0.6078329602268587
+      }
+    },
+    "bandwidth2_penalty0.001_linear0.4": {
+      "official": {
+        "selection": 0.6269182876999424,
+        "reporting": 0.6306495631831502,
+        "overall": 0.6288682210939802
+      },
+      "diagnostic": {
+        "selection": 0.6223749007895943,
+        "reporting": 0.5935230027073097,
+        "overall": 0.6081756857215939
+      }
+    },
+    "bandwidth2_penalty0.003_linear0.1": {
+      "official": {
+        "selection": 0.6202483496647526,
+        "reporting": 0.6249855295572675,
+        "overall": 0.6227239602991188
+      },
+      "diagnostic": {
+        "selection": 0.6123409957765702,
+        "reporting": 0.5848016098154004,
+        "overall": 0.598787722332026
+      }
+    },
+    "bandwidth2_penalty0.003_linear0.25": {
+      "official": {
+        "selection": 0.6217684591810002,
+        "reporting": 0.6266467021058095,
+        "overall": 0.6243177881775118
+      },
+      "diagnostic": {
+        "selection": 0.6147743236303421,
+        "reporting": 0.5866086566580218,
+        "overall": 0.6009128313384633
+      }
+    },
+    "bandwidth2_penalty0.003_linear0.4": {
+      "official": {
+        "selection": 0.6227255144705018,
+        "reporting": 0.6277054716642488,
+        "overall": 0.6253279984941734
+      },
+      "diagnostic": {
+        "selection": 0.6165929396338391,
+        "reporting": 0.5877850727981395,
+        "overall": 0.6024153941675469
+      }
+    }
+  },
+  "note": "All splits have informed prior development and are exploratory, not independent."
+}

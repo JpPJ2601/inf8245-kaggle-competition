@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 
 from solution import advanced_predictions, nonlinear_predictions, normalized_ensemble, pearson_rows, predict_candidates, predict_extended, residual_kernel, response_matrix, run, selection_mask
+from experiment_kernel import fresh_split, kernel_variants, predict_kernels
 
 
 class MetricTests(unittest.TestCase):
@@ -170,6 +171,46 @@ class PredictionTests(unittest.TestCase):
         mean = residual.mean(axis=0)
         expected = kq @ np.linalg.solve(k + 0.001 * len(x) * np.eye(len(x)), residual - mean) + mean + 0.25 * q
         np.testing.assert_allclose(residual_kernel(x, y, q), expected, atol=1e-10)
+
+    def test_experimental_kernel_matches_baseline(self):
+        x = np.array([[0., 1.], [1., 2.], [2., 0.], [3., 1.]])
+        y = np.array([[1., 2.], [3., 1.], [0., 2.], [2., 3.]])
+        q = np.array([[0.5, 1.5]])
+        variants = kernel_variants(x, y, q)
+        np.testing.assert_allclose(variants[(1.0, 0.001)], residual_kernel(x, y, q), atol=1e-10)
+        self.assertEqual(len(variants), 9)
+        distance = ((x[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+        q_distance = ((q[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+        bandwidth = 2 * np.median(distance[distance > 1e-12])
+        residual = y - 0.25 * x
+        mean = residual.mean(axis=0)
+        kernel = np.exp(-distance / bandwidth)
+        expected = (np.exp(-q_distance / bandwidth) @
+                    np.linalg.solve(kernel + 0.003 * len(x) * np.eye(len(x)), residual - mean)
+                    + mean + 0.25 * q)
+        np.testing.assert_allclose(variants[(2.0, 0.003)], expected, atol=1e-10)
+
+    def test_experimental_pipeline_matches_baseline_and_rejects_leakage(self):
+        query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
+        actual = predict_kernels(self.observed, query, self.genes)[(1.0, 0.001)]
+        expected = predict_candidates(self.observed, query, self.genes, include_advanced=False)["kernel_residual"]
+        np.testing.assert_allclose(actual, expected, atol=1e-10)
+        single = predict_kernels(self.observed, query, self.genes, (0.5,), (0.003,))
+        self.assertEqual(list(single), [(0.5, 0.003)])
+        query.loc[0, "target_gene"] = "t1"
+        with self.assertRaisesRegex(ValueError, "already observed"):
+            predict_kernels(self.observed, query, self.genes)
+
+    def test_fresh_split_excludes_prior_validation_genes_and_masks_one_row(self):
+        train = self.observed.copy()
+        train["fold"] = "train"
+        train["extra_line"] = False
+        train.loc[train["target_gene"] == "t1", "fold"] = "val"
+        observed, validation = fresh_split(train)
+        self.assertEqual(validation["target_gene"].tolist(), ["t2"])
+        self.assertEqual(len(train), len(observed) + len(validation))
+        self.assertFalse(((observed["line"] == validation.loc[0, "line"]) &
+                          (observed["target_gene"] == "t2")).any())
 
     def test_ensemble_is_scale_invariant_and_handles_constant_rows(self):
         x = np.array([[1., 2., 4.], [2., 2., 2.]])

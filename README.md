@@ -68,6 +68,30 @@ The notebook embeds a snapshot of `solution.py`; update the snapshot if the
 main pipeline changes. It is an experiment and does not replace the required
 `final.ipynb` or guarantee exact reproduction of a submitted file.
 
+### Residual kernel experiment
+
+Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
+bandwidth (0.5, 1 or 2 times the training median distance), regularization
+(0.0003, 0.001 or 0.003 times the paired sample count), and all-gene ridge
+ensemble weight (0.1, 0.25 or 0.4). The existing ensemble is the
+1 / 0.001 / 0.25 combination. Results are saved to
+`outputs/kernel_experiment.json`; the script does not change the submission.
+It selects by the official selection split and also reports the prior reporting
+split and the additional masked-entry diagnostic. All of these splits have
+already informed development and are exploratory, not independent evidence
+or Kaggle leaderboard scores.
+
+To generate a separate experimental submission using the parameters selected
+in this experiment, run:
+
+```powershell
+.\.venv\Scripts\python.exe experiment_kernel.py --submit 0.5 0.001 0.4
+```
+
+This writes `outputs/submission_kernel_experiment.csv`, without changing the
+main submission. `final.ipynb` reproduces the main pipeline, not this
+experimental CSV; update the final notebook if this candidate is submitted.
+
 Validation gene groups are assigned by SHA-256. The neural network uses a
 fixed random seed (42) and linear algebra runs with one BLAS thread. To reproduce an existing
 CSV byte-for-byte, use the same Python, package versions, and numerical platform;
