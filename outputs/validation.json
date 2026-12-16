@@ -4,8 +4,8 @@
   "holdout_rows": 613,
   "selection_genes": 480,
   "holdout_genes": 522,
-  "selected_model": "ridge_residual_all",
-  "selection_best_model": "ridge_residual_all",
+  "selected_model": "kernel_residual",
+  "selection_best_model": "kernel_residual",
   "models": {
     "mean": {
       "selection_pearson": 0.4247692545600047,
@@ -51,6 +51,10 @@
       "selection_pearson": 0.6161987193594454,
       "holdout_pearson": 0.618643361207385
     },
+    "kernel_residual": {
+      "selection_pearson": 0.6269987039082457,
+      "holdout_pearson": 0.6284588021836885
+    },
     "knn_k10": {
       "selection_pearson": 0.5415157557308589,
       "holdout_pearson": 0.5288995044611019
@@ -93,9 +97,9 @@
     }
   },
   "selected_holdout_by_line": {
-    "HepG2": 0.653271452340743,
-    "Jurkat": 0.5898036330599149,
-    "K562": 0.6696299105867743,
-    "RPE1": 0.594268548489696
+    "HepG2": 0.6475174990926863,
+    "Jurkat": 0.5920163239382766,
+    "K562": 0.6748550984526281,
+    "RPE1": 0.6038610791720305
   }
 }

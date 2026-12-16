@@ -103,7 +103,18 @@ Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
 The pipeline records the best model on the selection scores, but currently
-uses `ridge_residual_all` for submission. For each pair of lines, the model
+uses `kernel_residual` for submission. For each source/destination pair, the
+500 scored input and output genes are row-centered and divided by their L2
+norm to the power 0.25, with separate input and output floors of 10% of the
+respective training median. The model learns the normalized output minus
+0.25 times the normalized input using RBF kernel ridge, then adds the input
+component back. Kernel bandwidth is the median positive pairwise squared
+distance between normalized training inputs; regularization is 0.001 times
+the number of paired training targets. Predictions from available source lines
+are averaged using square-root relative cell-count weights.
+
+The compared `ridge_residual_all` model uses all measured input genes. For
+each pair of lines, this model
 normalizes input responses across all 6,546 measured genes, and separately
 normalizes source and destination responses across the 500 scored genes.
 Normalization centers each row and divides by its L2 norm to the power 0.25,
@@ -146,7 +157,8 @@ The best selection and holdout scores in each added family were respectively
 The neural network scored 0.5251 and 0.5301, while the 25% blend with
 ridge scored 0.6038 and 0.6060. The previous Pearson-aligned ridge scored
 0.6082 and 0.6064. The previous residual model scored 0.6162 and 0.6186;
-the all-gene residual model scored 0.6207 and 0.6257.
+the all-gene residual model scored 0.6207 and 0.6257. The current kernel
+residual model scored 0.6270 and 0.6285.
 Its choice was made after observing reporting scores.
 The reporting split has now been observed across experiments and is no longer
 a strictly untouched final assessment.
@@ -154,8 +166,8 @@ a strictly untouched final assessment.
 An additional diagnostic masks one scored-line entry per target gene absent
 from the suggested validation fold, retaining all other released entries. Run
 `python validate_fresh.py` to reproduce `outputs/fresh_validation.json`.
-On 1,018 targets the all-gene residual model scored 0.6020, compared with
-0.5968 for the previous residual model and 0.5838 for Pearson-aligned ridge.
+On 1,018 targets the kernel model scored 0.6076, compared with 0.6020 for
+the all-gene residual model and 0.5968 for the previous residual model.
 This set also informed the current choice, differs from the competition
 split, and is not an untouched test set. The previous residual ridge
 received 0.63098 on the public leaderboard; the new model has not yet been

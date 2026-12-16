@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, predict_extended, response_matrix, run, selection_mask
+from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, predict_extended, residual_kernel, response_matrix, run, selection_mask
 
 
 class MetricTests(unittest.TestCase):
@@ -157,6 +157,20 @@ class PredictionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical paired inputs"):
             nonlinear_predictions(np.ones((3, 2)), np.ones((3, 2)), np.ones((1, 2)))
 
+    def test_residual_kernel_matches_direct_solution(self):
+        x = np.array([[0., 1.], [1., 2.], [2., 0.], [3., 1.]])
+        y = np.array([[1., 2.], [3., 1.], [0., 2.], [2., 3.]])
+        q = np.array([[0.5, 1.5]])
+        dist = ((x[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+        qdist = ((q[:, None, :] - x[None, :, :]) ** 2).sum(axis=2)
+        bandwidth = np.median(dist[dist > 1e-12])
+        k = np.exp(-dist / bandwidth)
+        kq = np.exp(-qdist / bandwidth)
+        residual = y - 0.25 * x
+        mean = residual.mean(axis=0)
+        expected = kq @ np.linalg.solve(k + 0.001 * len(x) * np.eye(len(x)), residual - mean) + mean + 0.25 * q
+        np.testing.assert_allclose(residual_kernel(x, y, q), expected, atol=1e-10)
+
     def test_run_uses_configured_model_not_selection_winner(self):
         genes = ["a", "b", "c"]
         train = pd.DataFrame([
@@ -167,24 +181,24 @@ class PredictionTests(unittest.TestCase):
         test = pd.DataFrame({"id": ["test1"]})
         validation = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.], [1., 2., 3.]]),
-            "ridge_residual_all": np.array([[3., 2., 1.], [3., 2., 1.]]),
+            "kernel_residual": np.array([[3., 2., 1.], [3., 2., 1.]]),
         }
         test_predictions = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.]]),
-            "ridge_residual_all": np.array([[4., 5., 6.]]),
+            "kernel_residual": np.array([[4., 5., 6.]]),
         }
         train["line"] = "A"
         with tempfile.TemporaryDirectory() as temp:
             data_dir = Path(temp)
             pd.DataFrame({"id": ["test1"]}).to_csv(data_dir / "sample_submission.csv", index=False)
             with patch("solution.load_data", return_value=(train, test, genes)), \
-                 patch("solution.predict_candidates", return_value=validation), \
-                 patch("solution.predict_extended", side_effect=[validation["ridge_residual_all"], test_predictions["ridge_residual_all"]]), \
+                 patch("solution.predict_candidates", side_effect=[validation, test_predictions]), \
+                 patch("solution.predict_extended", return_value=np.array([[0., 0., 0.], [0., 0., 0.]])), \
                  patch("solution.selection_mask", return_value=np.array([True, False])):
                 run(data_dir, data_dir / "out")
             results = json.loads((data_dir / "out" / "validation.json").read_text())
             self.assertEqual(results["selection_best_model"], "ridge_a1_cells0.5")
-            self.assertEqual(results["selected_model"], "ridge_residual_all")
+            self.assertEqual(results["selected_model"], "kernel_residual")
             output = pd.read_csv(data_dir / "out" / "submission.csv")
             np.testing.assert_allclose(output[genes].to_numpy(dtype=float), [[4., 5., 6.]])
 

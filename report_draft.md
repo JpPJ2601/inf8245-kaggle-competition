@@ -63,7 +63,7 @@ We additionally compare a 128-64 ReLU neural network fitted with Adam and
 training-only early stopping, and blends of 25% or 50% network predictions
 with cell-weighted ridge. The fixed-seed early-stopping split withholds 15%
 of paired training targets; its chosen network is not subsequently refit.
-The current model normalizes source responses across all 6,546 measured genes,
+The previous all-gene model normalizes source responses across all 6,546 measured genes,
 and separately normalizes both source and destination responses across the
 500 scored genes. Each normalization centers the row and divides by its L2
 norm to the power 0.25, with a floor at 10% of the respective training median.
@@ -71,7 +71,10 @@ It fits ridge on all measured source genes to the scored destination residual
 after subtracting 0.25 times the normalized scored source, then adds that
 source component back to predictions. The relative ridge penalty is 10.
 Genes absent throughout a line and target-gene values are imputed as zero.
-This retains a direct response signal while downweighting large responses. For test
+This retains a direct response signal while downweighting large responses. The current model instead fits RBF kernel
+ridge to the residual using normalized responses of the 500 scored genes.
+Its kernel bandwidth is the median positive squared training distance and
+its regularization is 0.001 times the number of paired samples. For test
 prediction, pairwise mappings are fitted from released entries.
 Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
@@ -100,12 +103,13 @@ are in `README.md` and `final.ipynb`.
 | Ridge + 50% neural network | 0.5904 | 0.5946 |
 | Pearson-aligned ridge, exponent 0.25 | 0.6082 | 0.6064 |
 | Normalized residual ridge | 0.6162 | 0.6186 |
-| All-gene normalized residual ridge | **0.6207** | 0.6257 |
+| All-gene normalized residual ridge | 0.6207 | 0.6257 |
+| RBF kernel residual | **0.6270** | 0.6285 |
 
 The previous residual ridge obtained 0.63098 on the public leaderboard.
 The current model has not yet been evaluated there. In a separate diagnostic
 on 1,018 genes outside the original validation fold, the current model scored
-0.6020 versus 0.5968 for the previous residual ridge. This diagnostic helped choose
+0.6076 versus 0.6020 for the all-gene residual ridge. This diagnostic helped choose
 the model and is not an independent final assessment. All other values in
 the table are local validation measurements, not leaderboard scores.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap
