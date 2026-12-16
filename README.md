@@ -61,7 +61,8 @@ floating-point libraries can differ across platforms.
 
 For each destination line and each other source line, fit a multi-output ridge
 regression from source responses to destination responses for genes observed in
-both lines. The inputs and outputs are the 500 scored genes; the knocked-down
+both lines. The earlier models use the 500 scored genes as inputs and outputs;
+the current model uses all measured input genes as described below. The knocked-down
 gene's missing input/output is replaced with zero. Features and outputs are
 centered using the paired training data. The ridge penalty is a multiple of the
 mean diagonal of the centered feature Gram matrix. At prediction time average
@@ -102,15 +103,16 @@ Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
 The pipeline records the best model on the selection scores, but currently
-uses `ridge_residual025` for submission. For each pair of lines, the model
-centers each input and output response across genes and divides it by its L2
-norm to the power 0.25, with separate input and output floors of 10% of
-their respective training median norms. It then fits a ridge mapping to the
-residual between the normalized destination and 0.25 times the normalized
-source, and adds 0.25 times the normalized source to the prediction.
-Input normalization at inference uses the training input floor. This keeps
-a direct response signal while learning corrections and reducing the influence
-of high-amplitude responses. All model choices were informed by observed validation
+uses `ridge_residual_all` for submission. For each pair of lines, the model
+normalizes input responses across all 6,546 measured genes, and separately
+normalizes source and destination responses across the 500 scored genes.
+Normalization centers each row and divides by its L2 norm to the power 0.25,
+with a floor of 10% of the training median norm. It fits ridge with penalty
+10 times the mean Gram diagonal to predict the residual between the normalized
+destination and 0.25 times the normalized scored source; the same source
+component is then added back. Structurally missing genes (missing throughout
+a line) and the target-gene response are set to zero; other missing values
+and infinities are rejected. All model choices were informed by observed validation
 results, so the reporting scores are not an independent estimate of
 performance. The models are fit using
 the released entries for test prediction (with the network's internal
@@ -118,7 +120,7 @@ early-stopping split described above). These data are already centered by the da
 the provider's preprocessing of the released data.
 
 The metric averages per-row Pearson correlations, excluding the knocked-down
-gene when scored; constant rows receive zero. Missing values elsewhere and
+gene when scored; constant rows receive zero. Unexpected missing values and
 missing other-line measurements fail explicitly. Submission columns and IDs
 follow the provided sample file; non-finite predictions are rejected.
 
@@ -143,7 +145,8 @@ The best selection and holdout scores in each added family were respectively
 (0.01), and 0.6040 and 0.6006 for principal-component regression (128).
 The neural network scored 0.5251 and 0.5301, while the 25% blend with
 ridge scored 0.6038 and 0.6060. The previous Pearson-aligned ridge scored
-0.6082 and 0.6064. The current residual model scored 0.6162 and 0.6186.
+0.6082 and 0.6064. The previous residual model scored 0.6162 and 0.6186;
+the all-gene residual model scored 0.6207 and 0.6257.
 Its choice was made after observing reporting scores.
 The reporting split has now been observed across experiments and is no longer
 a strictly untouched final assessment.
@@ -151,11 +154,11 @@ a strictly untouched final assessment.
 An additional diagnostic masks one scored-line entry per target gene absent
 from the suggested validation fold, retaining all other released entries. Run
 `python validate_fresh.py` to reproduce `outputs/fresh_validation.json`.
-On 1,018 targets the residual model scored 0.5968, compared with 0.5838 for
-the previous Pearson-aligned ridge and 0.5825 for the ridge/neural blend.
+On 1,018 targets the all-gene residual model scored 0.6020, compared with
+0.5968 for the previous residual model and 0.5838 for Pearson-aligned ridge.
 This set also informed the current choice, differs from the competition
-split, and is not an untouched test set. The previous Pearson-aligned ridge
-received 0.61888 on the public leaderboard; the new model has not yet been
+split, and is not an untouched test set. The previous residual ridge
+received 0.63098 on the public leaderboard; the new model has not yet been
 evaluated there.
 
 The course also requires a short report and presentation, including actual

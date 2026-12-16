@@ -21,7 +21,7 @@ CELL_POWERS = (0.5, 1.0)
 NEIGHBORS = (10, 30)
 KERNEL_PENALTIES = (0.01, 0.1)
 PCR_RANKS = (32, 128)
-SUBMISSION_MODEL = "ridge_residual025"
+SUBMISSION_MODEL = "ridge_residual_all"
 
 
 def load_data(data_dir):
@@ -32,7 +32,7 @@ def load_data(data_dir):
         raise ValueError("The scored genes and sample submission columns disagree.")
     scored = sample.columns[1:].tolist()
     metadata = ["id", "line", "target_gene", "n_cells", "fold", "extra_line"]
-    train = pd.read_parquet(data_dir / "train.parquet", columns=metadata + scored)
+    train = pd.read_parquet(data_dir / "train.parquet", columns=metadata + genes["gene_id"].tolist())
     test = pd.read_csv(data_dir / "test.csv")
     if train.duplicated(["line", "target_gene"]).any():
         raise ValueError("Duplicate training line/target pairs.")
@@ -344,6 +344,102 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
     return candidates
 
 
+def predict_extended(observed, queries, genes):
+    """Fit residual ridge using all measured source genes."""
+    measured = [name for name in observed.columns if name.startswith("ENSG")]
+    if not set(genes).issubset(measured):
+        raise ValueError("Measured genes do not contain all scored genes.")
+    observed = observed.reset_index(drop=True)
+    queries = queries.reset_index(drop=True)
+    values = observed[measured].to_numpy(dtype=np.float64, copy=True)
+    if np.isinf(values).any():
+        raise ValueError("Infinite response in measured genes.")
+    targets = observed["target_gene"].to_numpy()
+    for line, group in observed.groupby("line"):
+        rows = group.index.to_numpy()
+        missing = np.isnan(values[rows])
+        structural = missing.all(axis=0)
+        for col in np.flatnonzero(missing.any(axis=0) & ~structural):
+            if np.any(missing[:, col] & (targets[rows] != measured[col])):
+                raise ValueError(f"Unexpected missing response for {measured[col]} in {line}.")
+    values = np.nan_to_num(values, nan=0.0)
+    positions = {gene: i for i, gene in enumerate(measured)}
+    scored = [positions[gene] for gene in genes]
+    indexes = {
+        line: dict(zip(group["target_gene"], group.index))
+        for line, group in observed.groupby("line")
+    }
+    cells = observed["n_cells"].to_numpy(dtype=float)
+    if not np.isfinite(cells).all() or np.any(cells <= 0):
+        raise ValueError("Cell counts must be finite and positive.")
+    medians = observed.groupby("line")["n_cells"].median().to_dict()
+    sums = np.zeros((len(queries), len(genes)))
+    weights = np.zeros(len(queries))
+
+    def normalize(x, query=None):
+        x = x - x.mean(axis=1, keepdims=True)
+        norms = np.linalg.norm(x, axis=1)
+        floor = 0.1 * np.median(norms)
+        if floor <= 0:
+            raise ValueError("Zero median response norm in extended model.")
+        x = x / np.maximum(norms, floor)[:, None] ** 0.25
+        if query is None:
+            return x
+        query = query - query.mean(axis=1, keepdims=True)
+        query = query / np.maximum(np.linalg.norm(query, axis=1), floor)[:, None] ** 0.25
+        return x, query
+
+    for destination in sorted(queries["line"].unique()):
+        if destination not in indexes:
+            raise ValueError(f"No training data for destination line {destination}.")
+        query_rows = np.flatnonzero(queries["line"].to_numpy() == destination)
+        for row in query_rows:
+            if queries.at[row, "target_gene"] in indexes[destination]:
+                raise ValueError(f"Query {queries.at[row, 'id']} is already in observed data.")
+        for source in sorted(indexes):
+            if source == destination:
+                continue
+            available = [
+                (i, indexes[source][queries.at[i, "target_gene"]])
+                for i in query_rows
+                if queries.at[i, "target_gene"] in indexes[source]
+            ]
+            if not available:
+                continue
+            qi, si = (np.array(items, dtype=int) for items in zip(*available))
+            shared = sorted(set(indexes[source]) & set(indexes[destination]))
+            if len(shared) < 2:
+                raise ValueError(f"Insufficient paired targets for {source} -> {destination}.")
+            source_rows = [indexes[source][gene] for gene in shared]
+            destination_rows = [indexes[destination][gene] for gene in shared]
+            x_all, q_all = values[source_rows], values[si]
+            y = normalize(values[destination_rows][:, scored])
+            base, query_base = normalize(x_all[:, scored], q_all[:, scored])
+            residual = y - 0.25 * base
+            y_mean = residual.mean(axis=0)
+            x, x_query = normalize(x_all, q_all)
+            x_mean = x.mean(axis=0)
+            x = x - x_mean
+            x_query = x_query - x_mean
+            gram = x @ x.T
+            scale = np.trace(gram) / len(measured)
+            if scale <= 0:
+                raise ValueError(f"Zero variance for {source} -> {destination}.")
+            eigenvalues, eigenvectors = np.linalg.eigh(gram)
+            eigenvalues = np.maximum(eigenvalues, 0)
+            prediction = (
+                ((x_query @ x.T) @ eigenvectors)
+                @ ((eigenvectors.T @ (residual - y_mean)) / (eigenvalues[:, None] + 10 * scale))
+                + y_mean + 0.25 * query_base
+            )
+            weight = np.sqrt(cells[si] / medians[source])
+            sums[qi] += weight[:, None] * prediction
+            weights[qi] += weight
+    if np.any(weights == 0):
+        raise ValueError("Missing other-line observations for some queries.")
+    return sums / weights[:, None]
+
+
 def selection_mask(targets):
     """Separate model selection and reporting by knocked-down gene."""
     return np.array([
@@ -360,6 +456,7 @@ def run(data_dir, output_dir):
         raise ValueError("The suggested validation fold is empty.")
     print("Computing validation predictions...", flush=True)
     candidates = predict_candidates(observed, validation, genes)
+    candidates["ridge_residual_all"] = predict_extended(observed, validation, genes)
     truth = validation[genes].to_numpy(dtype=np.float64)
     targets = validation["target_gene"].to_numpy()
     select = selection_mask(targets)
@@ -398,9 +495,12 @@ def run(data_dir, output_dir):
     (output_dir / "validation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(results, indent=2), flush=True)
     print("Fitting on all released data and predicting test rows...", flush=True)
-    predictions = predict_candidates(train, test, genes, include_advanced=chosen in {
-        "mlp_128_64", "ridge_mlp0.25", "ridge_mlp0.5",
-    })[chosen]
+    if chosen == "ridge_residual_all":
+        predictions = predict_extended(train, test, genes)
+    else:
+        predictions = predict_candidates(train, test, genes, include_advanced=chosen in {
+            "mlp_128_64", "ridge_mlp0.25", "ridge_mlp0.5",
+        })[chosen]
     if not np.isfinite(predictions).all():
         raise ValueError("Predictions contain non-finite values.")
     sample_ids = pd.read_csv(data_dir / "sample_submission.csv", usecols=["id"])["id"]

@@ -17,8 +17,8 @@ released competition files and no external biological models or annotations.
 
 ## Features and validation
 
-We use the 500 scored responses in each observed source line as features and
-predict the corresponding 500 responses in the destination line. A missing
+We use the 6,546 measured responses in each observed source line as features
+and predict the 500 scored responses in the destination line. A missing
 response for the knocked-down gene is set to zero for fitting and prediction.
 The evaluation excludes that gene when present among the scored genes. The
 source data include the two extra lines; the test destination lines do not.
@@ -63,12 +63,15 @@ We additionally compare a 128-64 ReLU neural network fitted with Adam and
 training-only early stopping, and blends of 25% or 50% network predictions
 with cell-weighted ridge. The fixed-seed early-stopping split withholds 15%
 of paired training targets; its chosen network is not subsequently refit.
-The current model centers each source and destination response across genes
-and divides by its L2 norm to the power 0.25, with a floor at 10% of the
-respective training median norm. It fits ridge to the destination residual
-after subtracting 0.25 times the normalized source, then adds that source
-component back to predictions. This retains a direct response signal while
-downweighting large responses. For test
+The current model normalizes source responses across all 6,546 measured genes,
+and separately normalizes both source and destination responses across the
+500 scored genes. Each normalization centers the row and divides by its L2
+norm to the power 0.25, with a floor at 10% of the respective training median.
+It fits ridge on all measured source genes to the scored destination residual
+after subtracting 0.25 times the normalized scored source, then adds that
+source component back to predictions. The relative ridge penalty is 10.
+Genes absent throughout a line and target-gene values are imputed as zero.
+This retains a direct response signal while downweighting large responses. For test
 prediction, pairwise mappings are fitted from released entries.
 Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
@@ -96,12 +99,13 @@ are in `README.md` and `final.ipynb`.
 | Ridge + 25% neural network | 0.6038 | 0.6060 |
 | Ridge + 50% neural network | 0.5904 | 0.5946 |
 | Pearson-aligned ridge, exponent 0.25 | 0.6082 | 0.6064 |
-| Normalized residual ridge | **0.6162** | 0.6186 |
+| Normalized residual ridge | 0.6162 | 0.6186 |
+| All-gene normalized residual ridge | **0.6207** | 0.6257 |
 
-The previous Pearson-aligned ridge obtained 0.61888 on the public leaderboard.
+The previous residual ridge obtained 0.63098 on the public leaderboard.
 The current model has not yet been evaluated there. In a separate diagnostic
 on 1,018 genes outside the original validation fold, the current model scored
-0.5968 versus 0.5838 for the previous ridge. This diagnostic helped choose
+0.6020 versus 0.5968 for the previous residual ridge. This diagnostic helped choose
 the model and is not an independent final assessment. All other values in
 the table are local validation measurements, not leaderboard scores.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap

@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, response_matrix, run, selection_mask
+from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, predict_extended, response_matrix, run, selection_mask
 
 
 class MetricTests(unittest.TestCase):
@@ -115,6 +115,18 @@ class PredictionTests(unittest.TestCase):
         expected = (qc - xm) @ np.linalg.solve(gram + scale * np.eye(len(self.genes)), z.T @ (residual - rm)) + rm + 0.25 * qc
         np.testing.assert_allclose(actual["ridge_residual025"], expected, atol=1e-10)
 
+    def test_extended_model_fits_training_and_handles_structural_missingness(self):
+        observed = self.observed.rename(columns={"a": "ENSGa", "b": "ENSGb", "c": "ENSGc"})
+        observed["ENSGextra"] = [np.nan, np.nan, 1.0, 3.0, 2.0]
+        query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
+        genes = ["ENSGa", "ENSGb", "ENSGc"]
+        result = predict_extended(observed, query, genes)
+        self.assertEqual(result.shape, (1, 3))
+        self.assertTrue(np.isfinite(result).all())
+        observed.loc[2, "ENSGextra"] = np.nan
+        with self.assertRaisesRegex(ValueError, "Unexpected missing response"):
+            predict_extended(observed, query, genes)
+
     def test_advanced_models_are_reproducible_and_predict_multiple_outputs(self):
         rng = np.random.default_rng(42)
         x = rng.normal(size=(80, 5))
@@ -155,23 +167,24 @@ class PredictionTests(unittest.TestCase):
         test = pd.DataFrame({"id": ["test1"]})
         validation = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.], [1., 2., 3.]]),
-            "ridge_residual025": np.array([[3., 2., 1.], [3., 2., 1.]]),
+            "ridge_residual_all": np.array([[3., 2., 1.], [3., 2., 1.]]),
         }
         test_predictions = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.]]),
-            "ridge_residual025": np.array([[4., 5., 6.]]),
+            "ridge_residual_all": np.array([[4., 5., 6.]]),
         }
         train["line"] = "A"
         with tempfile.TemporaryDirectory() as temp:
             data_dir = Path(temp)
             pd.DataFrame({"id": ["test1"]}).to_csv(data_dir / "sample_submission.csv", index=False)
             with patch("solution.load_data", return_value=(train, test, genes)), \
-                 patch("solution.predict_candidates", side_effect=[validation, test_predictions]), \
+                 patch("solution.predict_candidates", return_value=validation), \
+                 patch("solution.predict_extended", side_effect=[validation["ridge_residual_all"], test_predictions["ridge_residual_all"]]), \
                  patch("solution.selection_mask", return_value=np.array([True, False])):
                 run(data_dir, data_dir / "out")
             results = json.loads((data_dir / "out" / "validation.json").read_text())
             self.assertEqual(results["selection_best_model"], "ridge_a1_cells0.5")
-            self.assertEqual(results["selected_model"], "ridge_residual025")
+            self.assertEqual(results["selected_model"], "ridge_residual_all")
             output = pd.read_csv(data_dir / "out" / "submission.csv")
             np.testing.assert_allclose(output[genes].to_numpy(dtype=float), [[4., 5., 6.]])
 
