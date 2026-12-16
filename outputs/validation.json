@@ -1,0 +1,89 @@
+{
+  "validation_rows": 1173,
+  "selection_rows": 560,
+  "holdout_rows": 613,
+  "selection_genes": 480,
+  "holdout_genes": 522,
+  "selected_model": "ridge_mlp0.25",
+  "selection_best_model": "ridge_a1_cells0.5",
+  "models": {
+    "mean": {
+      "selection_pearson": 0.4247692545600047,
+      "holdout_pearson": 0.4329051096571698
+    },
+    "ridge_a0.1_b0.5": {
+      "selection_pearson": 0.5614372106144458,
+      "holdout_pearson": 0.5724534842268348
+    },
+    "ridge_a0.1_b1": {
+      "selection_pearson": 0.5552733189234091,
+      "holdout_pearson": 0.5636251207033534
+    },
+    "ridge_a1_b0.5": {
+      "selection_pearson": 0.5670347093242102,
+      "holdout_pearson": 0.5741960333032247
+    },
+    "ridge_a1_b1": {
+      "selection_pearson": 0.6017449895352495,
+      "holdout_pearson": 0.6013449696080633
+    },
+    "ridge_a10_b0.5": {
+      "selection_pearson": 0.5396746889231384,
+      "holdout_pearson": 0.54922549854553
+    },
+    "ridge_a10_b1": {
+      "selection_pearson": 0.570889763831873,
+      "holdout_pearson": 0.5747662731542353
+    },
+    "ridge_a1_cells0.5": {
+      "selection_pearson": 0.6041027110602638,
+      "holdout_pearson": 0.6040542324726357
+    },
+    "ridge_a1_cells1": {
+      "selection_pearson": 0.6010142881901659,
+      "holdout_pearson": 0.6031118275921009
+    },
+    "knn_k10": {
+      "selection_pearson": 0.5415157557308589,
+      "holdout_pearson": 0.5288995044611019
+    },
+    "knn_k30": {
+      "selection_pearson": 0.5129411816250614,
+      "holdout_pearson": 0.49054105001021125
+    },
+    "rbf_a0.01": {
+      "selection_pearson": 0.5830652546807323,
+      "holdout_pearson": 0.5880903133232532
+    },
+    "rbf_a0.1": {
+      "selection_pearson": 0.49405749894389767,
+      "holdout_pearson": 0.4927264351637728
+    },
+    "pcr_r32": {
+      "selection_pearson": 0.5844118957062548,
+      "holdout_pearson": 0.5867589180041489
+    },
+    "pcr_r128": {
+      "selection_pearson": 0.603988512192518,
+      "holdout_pearson": 0.6006424574771366
+    },
+    "mlp_128_64": {
+      "selection_pearson": 0.5250703088438594,
+      "holdout_pearson": 0.530094690266195
+    },
+    "ridge_mlp0.25": {
+      "selection_pearson": 0.6037788551683939,
+      "holdout_pearson": 0.605988204582878
+    },
+    "ridge_mlp0.5": {
+      "selection_pearson": 0.5904213905765255,
+      "holdout_pearson": 0.5946460551620101
+    }
+  },
+  "selected_holdout_by_line": {
+    "HepG2": 0.6290701295100536,
+    "Jurkat": 0.5708872371020937,
+    "K562": 0.64531369542341,
+    "RPE1": 0.5826490053002362
+  }
+}

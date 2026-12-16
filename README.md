@@ -3,8 +3,9 @@
 Predict the 500 scored gene responses in a cell line from measurements of the
 same knockdown in other lines. Only the competition files are used. The data are
 distributed for this course under CC BY-NC-SA 4.0; see `data/ATTRIBUTION.md`.
-Confirm the course's sharing rules before publishing the data. Trained outputs
-and submissions are excluded from Git.
+Confirm the course's sharing rules before publishing the data. The `outputs`
+directory contains the generated submission and validation results and is
+versioned in Git.
 
 ## Setup
 
