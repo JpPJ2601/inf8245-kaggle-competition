@@ -92,6 +92,22 @@ exploratory rather than independent or leaderboard results. The notebook
 embeds snapshots of `solution.py`, `experiment_kernel.py` and
 `kaggle_models_experiment.py`; refresh those cells after changing the sources.
 
+### Additional Kaggle candidates
+
+`kaggle_new_models.ipynb` tests PLS, reduced-rank ridge, multitask elastic net,
+RBF SVR on PCA-compressed outputs, a learned autoencoder plus ridge, shared
+neural networks with line identifiers or official basal expression, and
+training-only adaptive source weights. It also compares blends with the
+previously selected kernel/ridge ensemble and regularized stacking. Stacking
+is cross-fitted by gene within selection and trained on selection for reporting.
+Attach the official files, including `baseline_expression.csv`, enable a GPU
+if available and run the notebook. Training can be lengthy; SVR uses 16 PCA
+outputs rather than one model for each of the 500 genes. Optional submission
+generation retrains all candidates and writes `submission_new_models.csv`.
+Validation groups have already informed development, so results are
+exploratory, not independent. The notebook embeds source snapshots; update
+them when their corresponding Python files change.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
