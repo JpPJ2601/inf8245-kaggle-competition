@@ -31,13 +31,20 @@ Target: 10 minutes, followed by questions.
   cells in each source-line pseudobulk.
 - Compare three relative regularization strengths and two blending weights
   against the raw source-line mean.
+- Compare k-nearest neighbors, RBF kernel ridge and regularized
+  principal-component regression using the same gene split.
+- Test a 128-64 neural network and ridge/network blends.
 
 ## 5. Results
 
 - Raw mean: selection 0.4248; reporting 0.4329.
 - Unweighted ridge: selection 0.6017; reporting 0.6013.
-- Selected cell-weighted ridge: selection 0.6041; reporting 0.6041.
-- Reporting by line: HepG2 0.6284, Jurkat 0.5694, K562 0.6445, RPE1 0.5780.
+- Best selection score, cell-weighted ridge: 0.6041; reporting 0.6041.
+- Best kNN: 0.5415 / 0.5289; RBF kernel: 0.5831 / 0.5881;
+  principal-component regression: 0.6040 / 0.6006.
+- Neural network: 0.5251 / 0.5301; ridge + 25% network: 0.6038 / 0.6060.
+  The blend is the current manually chosen submission after observing these scores.
+- Reporting by line for ridge alone: HepG2 0.6284, Jurkat 0.5694, K562 0.6445, RPE1 0.5780.
 - Public leaderboard: **to be measured**. Private leaderboard: **not yet known**.
 
 ## 6. Limitations and next steps

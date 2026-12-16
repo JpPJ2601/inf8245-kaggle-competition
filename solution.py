@@ -21,6 +21,7 @@ CELL_POWERS = (0.5, 1.0)
 NEIGHBORS = (10, 30)
 KERNEL_PENALTIES = (0.01, 0.1)
 PCR_RANKS = (32, 128)
+SUBMISSION_MODEL = "ridge_mlp0.25"
 
 
 def load_data(data_dir):
@@ -112,7 +113,74 @@ def nonlinear_predictions(x, y, x_query):
     return result
 
 
-def predict_candidates(observed, queries, genes):
+def advanced_predictions(x, y, x_query):
+    """Train an MLP with a training-only early-stopping split."""
+    if len(x) < 10:
+        raise ValueError("At least 10 paired training targets are needed for the neural network.")
+    rng = np.random.default_rng(42)
+    order = rng.permutation(len(x))
+    n_val = max(2, int(len(x) * 0.15))
+    fit, val = order[n_val:], order[:n_val]
+    x_mean = x[fit].mean(axis=0)
+    x_scale = np.sqrt(np.mean((x[fit] - x_mean) ** 2))
+    y_mean = y[fit].mean(axis=0)
+    y_scale = np.sqrt(np.mean((y[fit] - y_mean) ** 2))
+    if x_scale <= 0 or y_scale <= 0:
+        raise ValueError("Cannot fit a neural network to constant training data.")
+    inputs = (x - x_mean) / x_scale
+    labels = (y - y_mean) / y_scale
+    dims = (x.shape[1], 128, 64, y.shape[1])
+    weights = [rng.normal(0, np.sqrt(2 / dims[i]), (dims[i], dims[i + 1])) for i in range(3)]
+    biases = [np.zeros(dims[i + 1]) for i in range(3)]
+    parameters = weights + biases
+    momentum = [np.zeros_like(p) for p in parameters]
+    variance = [np.zeros_like(p) for p in parameters]
+    best_loss = np.inf
+    best = None
+    stale = 0
+    step = 0
+    for epoch in range(150):
+        for batch in np.array_split(rng.permutation(fit), max(1, int(np.ceil(len(fit) / 128)))):
+            a0 = inputs[batch]
+            a1 = np.maximum(0, a0 @ weights[0] + biases[0])
+            a2 = np.maximum(0, a1 @ weights[1] + biases[1])
+            out = a2 @ weights[2] + biases[2]
+            d3 = 2 * (out - labels[batch]) / out.size
+            d2 = (d3 @ weights[2].T) * (a2 > 0)
+            d1 = (d2 @ weights[1].T) * (a1 > 0)
+            gradients = [
+                a0.T @ d1 + 1e-4 * weights[0],
+                a1.T @ d2 + 1e-4 * weights[1],
+                a2.T @ d3 + 1e-4 * weights[2],
+                d1.sum(axis=0), d2.sum(axis=0), d3.sum(axis=0),
+            ]
+            step += 1
+            for i, (parameter, gradient) in enumerate(zip(parameters, gradients)):
+                momentum[i] = 0.9 * momentum[i] + 0.1 * gradient
+                variance[i] = 0.999 * variance[i] + 0.001 * gradient ** 2
+                parameter -= 0.001 * (momentum[i] / (1 - 0.9 ** step)) / (
+                    np.sqrt(variance[i] / (1 - 0.999 ** step)) + 1e-8
+                )
+        h1 = np.maximum(0, inputs[val] @ weights[0] + biases[0])
+        h2 = np.maximum(0, h1 @ weights[1] + biases[1])
+        loss = np.mean((h2 @ weights[2] + biases[2] - labels[val]) ** 2)
+        if not np.isfinite(loss):
+            raise ValueError("Neural-network training produced a non-finite loss.")
+        if loss < best_loss - 1e-5:
+            best_loss = loss
+            best = [p.copy() for p in parameters]
+            stale = 0
+        else:
+            stale += 1
+            if stale >= 12:
+                break
+    w1, w2, w3, b1, b2, b3 = best
+    h1 = np.maximum(0, ((x_query - x_mean) / x_scale) @ w1 + b1)
+    h2 = np.maximum(0, h1 @ w2 + b2)
+    return {"mlp_128_64": (h2 @ w3 + b3) * y_scale + y_mean}
+
+
+def predict_candidates(observed, queries, genes, include_advanced=True):
     """Predict from observed lines with linear and nonlinear pairwise models."""
     values = response_matrix(observed, genes)
     observed = observed.reset_index(drop=True)
@@ -138,6 +206,8 @@ def predict_candidates(observed, queries, genes):
         **{f"rbf_a{penalty:g}": np.zeros_like(raw_sum) for penalty in KERNEL_PENALTIES},
         **{f"pcr_r{rank}": np.zeros_like(raw_sum) for rank in PCR_RANKS},
     }
+    if include_advanced:
+        alternatives["mlp_128_64"] = np.zeros_like(raw_sum)
     alternative_counts = np.zeros(len(queries))
     cells = observed["n_cells"].to_numpy(dtype=float)
     if not np.isfinite(cells).all() or np.any(cells <= 0):
@@ -184,6 +254,9 @@ def predict_candidates(observed, queries, genes):
             alternative_counts[query_idx] += w
             for name, prediction in nonlinear_predictions(x, y, x_query).items():
                 alternatives[name][query_idx] += w[:, None] * prediction
+            if include_advanced:
+                for name, prediction in advanced_predictions(x, y, x_query).items():
+                    alternatives[name][query_idx] += w[:, None] * prediction
             for rank in PCR_RANKS:
                 n = min(rank, len(eigenvalues))
                 prediction = (
@@ -218,6 +291,11 @@ def predict_candidates(observed, queries, genes):
         candidates[f"ridge_a1_cells{power:g}"] = cell_sum[power] / cell_counts[power][:, None]
     for name, total in alternatives.items():
         candidates[name] = total / alternative_counts[:, None]
+    if include_advanced:
+        for weight in (0.25, 0.5):
+            candidates[f"ridge_mlp{weight:g}"] = (
+                (1 - weight) * candidates["ridge_a1_cells0.5"] + weight * candidates["mlp_128_64"]
+            )
     return candidates
 
 
@@ -247,7 +325,10 @@ def run(data_dir, output_dir):
         for name, pred in candidates.items()
     }
     selection_scores = {name: float(score[select].mean()) for name, score in scores.items()}
-    chosen = max(selection_scores, key=selection_scores.get)
+    best_selection = max(selection_scores, key=selection_scores.get)
+    chosen = SUBMISSION_MODEL
+    if chosen not in candidates:
+        raise ValueError(f"Configured submission model is unavailable: {chosen}")
     results = {
         "validation_rows": len(validation),
         "selection_rows": int(select.sum()),
@@ -255,6 +336,7 @@ def run(data_dir, output_dir):
         "selection_genes": int(validation.loc[select, "target_gene"].nunique()),
         "holdout_genes": int(validation.loc[~select, "target_gene"].nunique()),
         "selected_model": chosen,
+        "selection_best_model": best_selection,
         "models": {
             name: {
                 "selection_pearson": selection_scores[name],

@@ -51,8 +51,8 @@ validation results. To use another data location from the terminal:
 .\.venv\Scripts\python.exe solution.py --data-dir C:\path\to\data
 ```
 
-The pipeline uses no random sampling: validation gene groups are assigned by
-SHA-256 and linear algebra runs with one BLAS thread. To reproduce an existing
+Validation gene groups are assigned by SHA-256. The neural network uses a
+fixed random seed (42) and linear algebra runs with one BLAS thread. To reproduce an existing
 CSV byte-for-byte, use the same Python, package versions, and numerical platform;
 floating-point libraries can differ across platforms.
 
@@ -73,14 +73,39 @@ All six lines may provide measurements.
 
 Model selection considers the mean baseline, ridge penalties 0.1, 1, and 10
 with mapping weights 0.5 and 1, and the two cell-count-weighted candidates.
+It also compares three model families fitted separately for each pair of lines:
+
+- k-nearest-neighbor regression (k=10 or 30, capped by available training
+  samples), using Euclidean distance on the 500 source responses.
+- RBF kernel ridge (regularization 0.01 or 0.1 times the number of paired
+  samples). Its bandwidth is the median positive squared distance between
+  paired training inputs; destination outputs are centered.
+- Principal-component regression using 32 or 128 leading source components,
+  retaining the same regularization as ridge penalty 1.
+
+The pipeline also tests a two-hidden-layer neural network (128 and 64 ReLU
+units) trained separately for each pair, using Adam, an L2 penalty and
+early stopping on 15% of the paired training targets. Each network uses the
+remaining 85% for gradient updates and is not refit after early stopping.
+The early-stopping split, scaling and model fitting never use validation
+entries. It also compares blends of 25% and 50% neural predictions with
+the cell-weighted ridge predictions.
+
+The alternative models average source-line predictions using the same
+square-root relative cell-count weights described above. All fitting,
+bandwidth estimation, and neighbor searches use only observed training
+entries, not held-out validation entries.
 The suggested `fold=train` entries alone are
 used to fit models during validation; only `fold=val` entries are scored.
 Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
-Model choice uses only selection scores. The chosen model is evaluated on the
-held-out validation genes, then refit on all released entries for test
-prediction. These data are already centered by the dataset provider, including
+The pipeline records the best model on the selection scores, but currently
+uses the manually chosen 75% ridge / 25% neural-network blend for submission.
+This choice was made after observing the reporting results, so those results
+are not an independent estimate of its performance. The models are fit using
+the released entries for test prediction (with the network's internal
+early-stopping split described above). These data are already centered by the dataset provider, including
 the provider's preprocessing of the released data.
 
 The metric averages per-row Pearson correlations, excluding the knocked-down
@@ -91,8 +116,9 @@ follow the provided sample file; non-finite predictions are rejected.
 ## Local results
 
 On the supplied dataset, the split contained 560 selection and 613 held-out
-entries (480 and 522 distinct genes). The selected model was ridge penalty 1 with square-root cell-count
-weighting. Its selection Pearson was 0.6041 and held-out Pearson was 0.6041,
+entries (480 and 522 distinct genes). The best model on selection was ridge
+penalty 1 with square-root cell-count weighting. Its selection Pearson was
+0.6041 and reporting Pearson was 0.6041,
 compared with 0.6017 and 0.6013 for the previous unweighted ridge model, and
 0.4248 and 0.4329 for the mean baseline. These are local
 validation results, **not** Kaggle leaderboard scores. The JSON file reports
@@ -103,6 +129,14 @@ unweighted ridge comparison, a paired bootstrap resampling validation genes
 (10,000 resamples, seed 20261215) gave a 95% interval of approximately
 [-0.0006, 0.0066] for the held-out improvement. This interval does not
 account for experimentation or guarantee an improvement on the test set.
+The best selection and holdout scores in each added family were respectively
+0.5415 and 0.5289 for kNN (k=10), 0.5831 and 0.5881 for RBF kernel ridge
+(0.01), and 0.6040 and 0.6006 for principal-component regression (128).
+The neural network scored 0.5251 and 0.5301, while the manually chosen 25%
+blend with ridge scored 0.6038 and 0.6060. It is not the best selection
+score and was chosen after the reporting scores were observed.
+The reporting split has now been observed across experiments and is no longer
+a strictly untouched final assessment.
 
 The course also requires a short report and presentation, including actual
 Kaggle results and team contributions. These cannot be inferred from local

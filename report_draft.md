@@ -33,9 +33,9 @@ centered by the provider, so this split does not undo that preprocessing.
 
 We report mean per-entry Pearson correlation over scored genes, excluding the
 knocked-down gene; a constant prediction scores zero. The selection subset
-determines the hyperparameters. The reporting subset is not used in that
-selection, but these results were visible during development and are not a
-substitute for independent test-set results.
+is used to compare candidates. The current blend was manually chosen after
+the reporting scores were observed, so the reporting subset is not an
+independent assessment or a substitute for test-set results.
 
 ## Method
 
@@ -54,8 +54,19 @@ For α=1, we also consider weighting each source by the square root or first
 power of its pooled cell count divided by that source line's median training
 cell count. This gives higher relative weight to larger pseudobulks without
 automatically favoring lines with systematically larger cell counts.
-After selection, the pipeline refits all pairwise mappings on all released
-entries and predicts the test set. Reproduction instructions and the notebook
+We also compare k-nearest-neighbor regression (10 or 30 neighbors), RBF
+kernel ridge (two regularization strengths, with bandwidth determined by
+median training-set squared distance), and regularized principal-component
+regression (32 or 128 components). Each alternative is fitted per
+source-destination pair and combined with square-root cell-count weights.
+We additionally compare a 128-64 ReLU neural network fitted with Adam and
+training-only early stopping, and blends of 25% or 50% network predictions
+with cell-weighted ridge. The fixed-seed early-stopping split withholds 15%
+of paired training targets; its chosen network is not subsequently refit.
+For test prediction, the pipeline fits pairwise mappings from released entries
+(reserving the network's internal early-stopping split). The current
+submission uses 75% cell-weighted ridge and 25% neural-network predictions.
+Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
 
 ## Local results
@@ -71,9 +82,19 @@ are in `README.md` and `final.ipynb`.
 | Ridge α=1, linear cell weighting | 0.6010 | 0.6031 |
 | Ridge α=10, weight 0.5 | 0.5397 | 0.5492 |
 | Ridge α=10, weight 1 | 0.5709 | 0.5748 |
+| kNN, k=10 | 0.5415 | 0.5289 |
+| kNN, k=30 | 0.5129 | 0.4905 |
+| RBF kernel ridge, α=0.01 | 0.5831 | 0.5881 |
+| RBF kernel ridge, α=0.1 | 0.4941 | 0.4927 |
+| Regularized PCR, 32 components | 0.5844 | 0.5868 |
+| Regularized PCR, 128 components | 0.6040 | 0.6006 |
+| Neural network, 128-64 | 0.5251 | 0.5301 |
+| Ridge + 25% neural network | 0.6038 | 0.6060 |
+| Ridge + 50% neural network | 0.5904 | 0.5946 |
 
-The selected model's reporting correlations were 0.6284 for HepG2, 0.5694
-for Jurkat, 0.6445 for K562, and 0.5780 for RPE1. These values and the table
+The cell-weighted ridge model's reporting correlations were 0.6284 for HepG2,
+0.5694 for Jurkat, 0.6445 for K562, and 0.5780 for RPE1; those numbers
+do not describe the currently selected blend. These values and the table
 are local validation measurements, not leaderboard scores. The public and
 private leaderboard scores must be entered only after they are available.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap

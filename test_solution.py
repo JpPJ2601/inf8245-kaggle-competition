@@ -1,9 +1,13 @@
 import unittest
+import json
+import tempfile
+from pathlib import Path
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
 
-from solution import pearson_rows, predict_candidates, response_matrix, selection_mask
+from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, response_matrix, run, selection_mask
 
 
 class MetricTests(unittest.TestCase):
@@ -38,7 +42,7 @@ class PredictionTests(unittest.TestCase):
 
     def test_mean_uses_other_line_and_mappings_are_finite(self):
         query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
-        predictions = predict_candidates(self.observed, query, self.genes)
+        predictions = predict_candidates(self.observed, query, self.genes, include_advanced=False)
         np.testing.assert_allclose(predictions["mean"], [[4.0, 6.0, 8.0]])
         for result in predictions.values():
             self.assertTrue(np.isfinite(result).all())
@@ -46,7 +50,7 @@ class PredictionTests(unittest.TestCase):
     def test_rejects_query_present_in_training(self):
         query = pd.DataFrame([{"id": "A_t1", "line": "A", "target_gene": "t1"}])
         with self.assertRaisesRegex(ValueError, "already in observed"):
-            predict_candidates(self.observed, query, self.genes)
+            predict_candidates(self.observed, query, self.genes, include_advanced=False)
 
     def test_gene_split_is_deterministic(self):
         split = selection_mask(["gene1", "gene2", "gene1"])
@@ -61,16 +65,76 @@ class PredictionTests(unittest.TestCase):
         observed = pd.concat([self.observed, extra], ignore_index=True)
         observed.loc[observed["id"] == "B_t3", "n_cells"] = 400
         query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
-        weighted = predict_candidates(observed, query, self.genes)["ridge_a1_cells0.5"]
-        b_only = predict_candidates(observed[observed["id"] != "C_t3"], query, self.genes)["ridge_a1_b1"]
-        c_only = predict_candidates(observed[observed["id"] != "B_t3"], query, self.genes)["ridge_a1_b1"]
+        weighted = predict_candidates(observed, query, self.genes, include_advanced=False)["ridge_a1_cells0.5"]
+        b_only = predict_candidates(observed[observed["id"] != "C_t3"], query, self.genes, include_advanced=False)["ridge_a1_b1"]
+        c_only = predict_candidates(observed[observed["id"] != "B_t3"], query, self.genes, include_advanced=False)["ridge_a1_b1"]
         np.testing.assert_allclose(weighted, (2 * b_only + c_only) / 3)
 
     def test_invalid_cell_counts_fail(self):
         self.observed.loc[0, "n_cells"] = 0
         query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
         with self.assertRaisesRegex(ValueError, "Cell counts"):
-            predict_candidates(self.observed, query, self.genes)
+            predict_candidates(self.observed, query, self.genes, include_advanced=False)
+
+    def test_advanced_models_are_reproducible_and_predict_multiple_outputs(self):
+        rng = np.random.default_rng(42)
+        x = rng.normal(size=(80, 5))
+        y = np.column_stack((x[:, 0] ** 2, np.sin(x[:, 1])))
+        first = advanced_predictions(x, y, x[:4])
+        second = advanced_predictions(x, y, x[:4])
+        self.assertEqual(set(first), {"mlp_128_64"})
+        for name in first:
+            self.assertEqual(first[name].shape, (4, 2))
+            self.assertTrue(np.isfinite(first[name]).all())
+            np.testing.assert_array_equal(first[name], second[name])
+
+    def test_nonlinear_predictions_match_reference(self):
+        x = np.arange(12.0).reshape(-1, 1)
+        y = np.column_stack([x[:, 0] ** 2, x[:, 0]])
+        query = np.array([[0.1]])
+        result = nonlinear_predictions(x, y, query)
+        np.testing.assert_allclose(result["knn_k10"], y[:10].mean(axis=0)[None, :])
+        distance = (x - x.T) ** 2
+        bandwidth = np.median(distance[distance > 1e-12])
+        kernel = np.exp(-distance / bandwidth)
+        query_kernel = np.exp(-(query - x.T) ** 2 / bandwidth)
+        mean = y.mean(axis=0)
+        expected = query_kernel @ np.linalg.solve(kernel + 0.01 * len(x) * np.eye(len(x)), y - mean) + mean
+        np.testing.assert_allclose(result["rbf_a0.01"], expected, atol=1e-10)
+
+    def test_nonlinear_identical_inputs_fail_explicitly(self):
+        with self.assertRaisesRegex(ValueError, "identical paired inputs"):
+            nonlinear_predictions(np.ones((3, 2)), np.ones((3, 2)), np.ones((1, 2)))
+
+    def test_run_uses_requested_blend_not_selection_winner(self):
+        genes = ["a", "b", "c"]
+        train = pd.DataFrame([
+            {"fold": "train", "target_gene": "t0", "a": 1., "b": 2., "c": 3.},
+            {"fold": "val", "target_gene": "t1", "a": 1., "b": 2., "c": 3.},
+            {"fold": "val", "target_gene": "t2", "a": 1., "b": 2., "c": 3.},
+        ])
+        test = pd.DataFrame({"id": ["test1"]})
+        validation = {
+            "ridge_a1_cells0.5": np.array([[1., 2., 3.], [1., 2., 3.]]),
+            "ridge_mlp0.25": np.array([[3., 2., 1.], [3., 2., 1.]]),
+        }
+        test_predictions = {
+            "ridge_a1_cells0.5": np.array([[1., 2., 3.]]),
+            "ridge_mlp0.25": np.array([[4., 5., 6.]]),
+        }
+        train["line"] = "A"
+        with tempfile.TemporaryDirectory() as temp:
+            data_dir = Path(temp)
+            pd.DataFrame({"id": ["test1"]}).to_csv(data_dir / "sample_submission.csv", index=False)
+            with patch("solution.load_data", return_value=(train, test, genes)), \
+                 patch("solution.predict_candidates", side_effect=[validation, test_predictions]), \
+                 patch("solution.selection_mask", return_value=np.array([True, False])):
+                run(data_dir, data_dir / "out")
+            results = json.loads((data_dir / "out" / "validation.json").read_text())
+            self.assertEqual(results["selection_best_model"], "ridge_a1_cells0.5")
+            self.assertEqual(results["selected_model"], "ridge_mlp0.25")
+            output = pd.read_csv(data_dir / "out" / "submission.csv")
+            np.testing.assert_allclose(output[genes].to_numpy(dtype=float), [[4., 5., 6.]])
 
 
 if __name__ == "__main__":
