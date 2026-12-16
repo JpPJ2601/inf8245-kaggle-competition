@@ -121,6 +121,35 @@ split and the additional masked-entry diagnostic. All of these splits have
 already informed development and are exploratory, not independent evidence
 or Kaggle leaderboard scores.
 
+### All-gene RBF kernel experiment
+
+Run `python experiment_allgene_kernel.py` to test an RBF residual kernel whose
+inputs use all measured genes (6,546), while its outputs remain the 500 scored
+genes. It compares two input and output row-normalization powers, two kernel
+bandwidth multipliers and three regularization strengths, both alone and
+blended with the current scored-gene kernel/all-gene ridge baseline. It reports
+global and per-destination-line selection scores on the suggested validation
+fold, then evaluates the globally and per-line selected candidates on a
+separate deterministic masked-entry diagnostic built from genes absent from
+the suggested validation fold. Results are saved to
+`outputs/allgene_kernel_experiment.json`. These validation sets have informed
+prior development, so their results remain exploratory rather than
+independent or leaderboard scores.
+
+### Structural experiments
+
+Run `python experiment_structure.py` to compare a source-weighting model
+calibrated on training-only held-out pairs (using response magnitude and
+relative cell count) with a block-masked low-rank tensor factorization.
+Three weighting strengths and tensor ranks 8, 24 and 48 are tested alone and
+in blends with the kernel/ridge baseline. The factorization uses 500 scored
+outputs and imputes missing target entries as zero like the existing pipeline.
+Selection uses the suggested validation split, followed by a masked-entry
+diagnostic on genes absent from that split. Both sets have been reused during
+development and are not independent. The 0.634 threshold is a screening rule,
+not a guarantee of leaderboard performance. Results are saved to
+`outputs/structure_experiment.json`; the script does not change submissions.
+
 To generate a separate experimental submission using the parameters selected
 in this experiment, run:
 

@@ -1,0 +1,466 @@
+{
+  "features": "all measured genes (6,546) as RBF inputs; 500 scored genes as outputs",
+  "grid": {
+    "input_norm_power": [
+      0.25,
+      0.5
+    ],
+    "output_norm_power": [
+      0.25,
+      0.5
+    ],
+    "bandwidth_multipliers": [
+      0.5,
+      1.0
+    ],
+    "ridge_penalties_times_n": [
+      0.0003,
+      0.001,
+      0.003
+    ],
+    "baseline_blend_weights": [
+      0.1,
+      0.25
+    ]
+  },
+  "official_validation": {
+    "global_model_selected_on_selection": "baseline_scored_kernel_ridge3_w0.4",
+    "best_by_destination_line_selected_on_selection": {
+      "HepG2": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.003_w0.25",
+      "Jurkat": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.001_w0.25",
+      "K562": "baseline_scored_kernel_ridge3_w0.4",
+      "RPE1": "baseline_scored_kernel_ridge3_w0.4"
+    },
+    "per_line_selection_model_combination": {
+      "selection": 0.631999545982602,
+      "reporting": 0.6361798948573038,
+      "by_line_selection_models": {
+        "HepG2": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.003_w0.25",
+        "Jurkat": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.001_w0.25",
+        "K562": "baseline_scored_kernel_ridge3_w0.4",
+        "RPE1": "baseline_scored_kernel_ridge3_w0.4"
+      }
+    },
+    "selected_global_score": {
+      "selection": 0.631622769775685,
+      "reporting": 0.6359045529845714
+    },
+    "best_allgene_kernel_only": {
+      "model": "allgene_x0.5_y0.5_bw1_a0.0003",
+      "selection": 0.624905583530235,
+      "reporting": 0.6313315956215508,
+      "HepG2_selection": 0.6414559887783745,
+      "HepG2_reporting": 0.6556242804797449,
+      "Jurkat_selection": 0.5494801402954247,
+      "Jurkat_reporting": 0.595127401931395,
+      "K562_selection": 0.6597779121346254,
+      "K562_reporting": 0.6757511671266067,
+      "RPE1_selection": 0.641157172501183,
+      "RPE1_reporting": 0.6031706429692165
+    },
+    "best_allgene_blend": {
+      "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.0003_w0.1",
+      "selection": 0.6315158553174742,
+      "reporting": 0.636018314589882,
+      "HepG2_selection": 0.6443403674820384,
+      "HepG2_reporting": 0.6584253723197476,
+      "Jurkat_selection": 0.5560808558253579,
+      "Jurkat_reporting": 0.5988577452582449,
+      "K562_selection": 0.6665479233923306,
+      "K562_reporting": 0.6803642378001854,
+      "RPE1_selection": 0.6517447243571323,
+      "RPE1_reporting": 0.6107747816537433
+    },
+    "top_20": [
+      {
+        "model": "baseline_scored_kernel_ridge3_w0.4",
+        "selection": 0.631622769775685,
+        "reporting": 0.6359045529845714,
+        "HepG2_selection": 0.6440757918599458,
+        "HepG2_reporting": 0.6581410115375311,
+        "Jurkat_selection": 0.5561438434058664,
+        "Jurkat_reporting": 0.5985891290378407,
+        "K562_selection": 0.6666636060878771,
+        "K562_reporting": 0.6802700939016717,
+        "RPE1_selection": 0.6522933832679686,
+        "RPE1_reporting": 0.6109709158226005
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.0003_w0.1",
+        "selection": 0.6315158553174742,
+        "reporting": 0.636018314589882,
+        "HepG2_selection": 0.6443403674820384,
+        "HepG2_reporting": 0.6584253723197476,
+        "Jurkat_selection": 0.5560808558253579,
+        "Jurkat_reporting": 0.5988577452582449,
+        "K562_selection": 0.6665479233923306,
+        "K562_reporting": 0.6803642378001854,
+        "RPE1_selection": 0.6517447243571323,
+        "RPE1_reporting": 0.6107747816537433
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw0.5_a0.0003_w0.1",
+        "selection": 0.6315079203157224,
+        "reporting": 0.635992161270672,
+        "HepG2_selection": 0.6445394838112741,
+        "HepG2_reporting": 0.6585694233607624,
+        "Jurkat_selection": 0.5562944713304507,
+        "Jurkat_reporting": 0.5988613367961415,
+        "K562_selection": 0.6661145946117033,
+        "K562_reporting": 0.6801085892128523,
+        "RPE1_selection": 0.65171114705281,
+        "RPE1_reporting": 0.6107646049127684
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.0003_w0.1",
+        "selection": 0.6314963549112743,
+        "reporting": 0.6359492934712294,
+        "HepG2_selection": 0.6443007945139543,
+        "HepG2_reporting": 0.6583147328373558,
+        "Jurkat_selection": 0.5560715753796054,
+        "Jurkat_reporting": 0.5987907516516511,
+        "K562_selection": 0.6664991486942478,
+        "K562_reporting": 0.6803429068743464,
+        "RPE1_selection": 0.6517659015027021,
+        "RPE1_reporting": 0.6107001355658309
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.001_w0.1",
+        "selection": 0.6314454499890045,
+        "reporting": 0.6358778420523586,
+        "HepG2_selection": 0.644518095719661,
+        "HepG2_reporting": 0.6584740452498421,
+        "Jurkat_selection": 0.5562698573813954,
+        "Jurkat_reporting": 0.5986454399459256,
+        "K562_selection": 0.6660038226374305,
+        "K562_reporting": 0.6800572162968861,
+        "RPE1_selection": 0.65161497778171,
+        "RPE1_reporting": 0.6106775580675704
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.001_w0.1",
+        "selection": 0.6314418362164679,
+        "reporting": 0.6359460995490558,
+        "HepG2_selection": 0.6445078722550788,
+        "HepG2_reporting": 0.6585520804572641,
+        "Jurkat_selection": 0.5562739065530176,
+        "Jurkat_reporting": 0.5987164800552913,
+        "K562_selection": 0.6660547454360926,
+        "K562_reporting": 0.6800838122842636,
+        "RPE1_selection": 0.6515603543415847,
+        "RPE1_reporting": 0.6107722653131934
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw0.5_a0.001_w0.1",
+        "selection": 0.6314175677172369,
+        "reporting": 0.6359345008324657,
+        "HepG2_selection": 0.6446250320031,
+        "HepG2_reporting": 0.6586781342289798,
+        "Jurkat_selection": 0.5563783335695986,
+        "Jurkat_reporting": 0.598745822306905,
+        "K562_selection": 0.6657330454973343,
+        "K562_reporting": 0.6799024224838931,
+        "RPE1_selection": 0.6515452918111561,
+        "RPE1_reporting": 0.6107413654451505
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw0.5_a0.0003_w0.1",
+        "selection": 0.6313957431230012,
+        "reporting": 0.6358843798331086,
+        "HepG2_selection": 0.6443270215820238,
+        "HepG2_reporting": 0.6584742444673564,
+        "Jurkat_selection": 0.5562404425499065,
+        "Jurkat_reporting": 0.5987300234879677,
+        "K562_selection": 0.6659295286190225,
+        "K562_reporting": 0.6800313298581921,
+        "RPE1_selection": 0.651726624800815,
+        "RPE1_reporting": 0.6106401215914671
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.25_bw1_a0.0003_w0.1",
+        "selection": 0.6313481761048755,
+        "reporting": 0.6359229798407943,
+        "HepG2_selection": 0.6439816182728991,
+        "HepG2_reporting": 0.6581318119617202,
+        "Jurkat_selection": 0.5561162173089019,
+        "Jurkat_reporting": 0.5989444189017363,
+        "K562_selection": 0.6663977045351017,
+        "K562_reporting": 0.6800452607956418,
+        "RPE1_selection": 0.6515902291827531,
+        "RPE1_reporting": 0.6108964488555985
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw1_a0.0003_w0.1",
+        "selection": 0.6313481226576502,
+        "reporting": 0.6359732007379808,
+        "HepG2_selection": 0.6440044684760352,
+        "HepG2_reporting": 0.6582215597511208,
+        "Jurkat_selection": 0.5561050405821522,
+        "Jurkat_reporting": 0.5989975457929807,
+        "K562_selection": 0.6664212870939826,
+        "K562_reporting": 0.6800472808676055,
+        "RPE1_selection": 0.6515524965705607,
+        "RPE1_reporting": 0.6109497442437485
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.0003_w0.1",
+        "selection": 0.631343671033008,
+        "reporting": 0.6359730510419727,
+        "HepG2_selection": 0.6442263448923058,
+        "HepG2_reporting": 0.6583609192409599,
+        "Jurkat_selection": 0.556345458515964,
+        "Jurkat_reporting": 0.5990158892125994,
+        "K562_selection": 0.6660405951935404,
+        "K562_reporting": 0.6798465305430991,
+        "RPE1_selection": 0.6514338495981036,
+        "RPE1_reporting": 0.6109804544651427
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw0.5_a0.001_w0.1",
+        "selection": 0.6313282616662506,
+        "reporting": 0.6358256343949943,
+        "HepG2_selection": 0.6444463569466073,
+        "HepG2_reporting": 0.6586302574703691,
+        "Jurkat_selection": 0.5563371122476073,
+        "Jurkat_reporting": 0.5986158337769613,
+        "K562_selection": 0.6655411857711221,
+        "K562_reporting": 0.6798260029486091,
+        "RPE1_selection": 0.6516085658007501,
+        "RPE1_reporting": 0.6105637461890516
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.25_bw1_a0.001_w0.1",
+        "selection": 0.6312885855544142,
+        "reporting": 0.6358573350455833,
+        "HepG2_selection": 0.6442047590417549,
+        "HepG2_reporting": 0.6582666058178078,
+        "Jurkat_selection": 0.5563326006684591,
+        "Jurkat_reporting": 0.5988135486332906,
+        "K562_selection": 0.6659374136360717,
+        "K562_reporting": 0.6797712697583187,
+        "RPE1_selection": 0.6513493452731585,
+        "RPE1_reporting": 0.6108951857840981
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.003_w0.1",
+        "selection": 0.6312688871620398,
+        "reporting": 0.6357681981506152,
+        "HepG2_selection": 0.6447122748515598,
+        "HepG2_reporting": 0.6586341054602125,
+        "Jurkat_selection": 0.5563443440886804,
+        "Jurkat_reporting": 0.5984626075824362,
+        "K562_selection": 0.6652658717244524,
+        "K562_reporting": 0.679665977295787,
+        "RPE1_selection": 0.6513337404838617,
+        "RPE1_reporting": 0.6106406671602304
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw1_a0.001_w0.1",
+        "selection": 0.6312664272964258,
+        "reporting": 0.6359047018622231,
+        "HepG2_selection": 0.6441771996624316,
+        "HepG2_reporting": 0.6583237844412815,
+        "Jurkat_selection": 0.5563200698529474,
+        "Jurkat_reporting": 0.5988726051680802,
+        "K562_selection": 0.66596095416057,
+        "K562_reporting": 0.6797838133438956,
+        "RPE1_selection": 0.6512814240151833,
+        "RPE1_reporting": 0.6109533771630263
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw0.5_a0.003_w0.1",
+        "selection": 0.6312603360427517,
+        "reporting": 0.6358338787222465,
+        "HepG2_selection": 0.644732481328141,
+        "HepG2_reporting": 0.6588435238697605,
+        "Jurkat_selection": 0.5564097489052251,
+        "Jurkat_reporting": 0.5985686250676789,
+        "K562_selection": 0.6651324486477738,
+        "K562_reporting": 0.6796060180257483,
+        "RPE1_selection": 0.6513450872229404,
+        "RPE1_reporting": 0.6106403605167846
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.003_w0.1",
+        "selection": 0.6312534754358562,
+        "reporting": 0.6358485388424018,
+        "HepG2_selection": 0.6446854876315891,
+        "HepG2_reporting": 0.6586886464128596,
+        "Jurkat_selection": 0.5563524196428354,
+        "Jurkat_reporting": 0.5985373968485591,
+        "K562_selection": 0.6653232153705565,
+        "K562_reporting": 0.679684503910946,
+        "RPE1_selection": 0.6512412431804602,
+        "RPE1_reporting": 0.6108100312668913
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.25_bw0.5_a0.0003_w0.1",
+        "selection": 0.6312525393504267,
+        "reporting": 0.6358976254665384,
+        "HepG2_selection": 0.6440486651009686,
+        "HepG2_reporting": 0.6583082189250559,
+        "Jurkat_selection": 0.5563060709365046,
+        "Jurkat_reporting": 0.5988866792170702,
+        "K562_selection": 0.665888028384638,
+        "K562_reporting": 0.6797864161089142,
+        "RPE1_selection": 0.6514501042458399,
+        "RPE1_reporting": 0.6109237929350368
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.001_w0.1",
+        "selection": 0.6312490253258094,
+        "reporting": 0.6359324327945719,
+        "HepG2_selection": 0.6443277357883314,
+        "HepG2_reporting": 0.6584704358243715,
+        "Jurkat_selection": 0.5564404383619416,
+        "Jurkat_reporting": 0.5989194243294312,
+        "K562_selection": 0.6656852243895403,
+        "K562_reporting": 0.6796512101199663,
+        "RPE1_selection": 0.651198900869861,
+        "RPE1_reporting": 0.6109940081409007
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw0.5_a0.003_w0.1",
+        "selection": 0.6311898204646105,
+        "reporting": 0.6357129435139455,
+        "HepG2_selection": 0.6445783315771766,
+        "HepG2_reporting": 0.6588290581762891,
+        "Jurkat_selection": 0.5563668089630274,
+        "Jurkat_reporting": 0.5984346235201793,
+        "K562_selection": 0.6649244721114813,
+        "K562_reporting": 0.6795421916273867,
+        "RPE1_selection": 0.6514720943755083,
+        "RPE1_reporting": 0.6103743930572686
+      }
+    ]
+  },
+  "fresh_gene_diagnostic": {
+    "rows": 1018,
+    "genes": 1018,
+    "global_selected_from_official_validation": {
+      "model": "baseline_scored_kernel_ridge3_w0.4",
+      "pearson": 0.6180093739145499,
+      "by_line": {
+        "HepG2": 0.6157703463447365,
+        "Jurkat": 0.5476178010013345,
+        "K562": 0.6667900139874092,
+        "RPE1": 0.6391228215245465
+      }
+    },
+    "per_line_selected_from_official_validation": {
+      "models": {
+        "HepG2": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.003_w0.25",
+        "Jurkat": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.001_w0.25",
+        "K562": "baseline_scored_kernel_ridge3_w0.4",
+        "RPE1": "baseline_scored_kernel_ridge3_w0.4"
+      },
+      "pearson": 0.6172461871632404,
+      "by_line": {
+        "HepG2": 0.6131393279848929,
+        "Jurkat": 0.5470968379514468,
+        "K562": 0.6667900139874092,
+        "RPE1": 0.6391228215245465
+      }
+    },
+    "baseline_pearson": 0.6180093739145499,
+    "best_allgene_kernel_only": {
+      "model": "allgene_x0.5_y0.25_bw1_a0.0003",
+      "pearson": 0.6133394067408158,
+      "HepG2": 0.6116170251417027,
+      "Jurkat": 0.5416949082588967,
+      "K562": 0.6620723029781801,
+      "RPE1": 0.6352743630544773
+    },
+    "best_allgene_blend": {
+      "model": "baseline_plus_allgene_x0.5_y0.25_bw1_a0.0003_w0.1",
+      "pearson": 0.6181427252596815,
+      "HepG2": 0.6159344042633884,
+      "Jurkat": 0.5477134128536428,
+      "K562": 0.6668934070849205,
+      "RPE1": 0.6392969417352279
+    },
+    "top_10": [
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw1_a0.0003_w0.1",
+        "pearson": 0.6181427252596815,
+        "HepG2": 0.6159344042633884,
+        "Jurkat": 0.5477134128536428,
+        "K562": 0.6668934070849205,
+        "RPE1": 0.6392969417352279
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.0003_w0.1",
+        "pearson": 0.6181026560889942,
+        "HepG2": 0.6158944503524361,
+        "Jurkat": 0.5478866856547855,
+        "K562": 0.6669703335666971,
+        "RPE1": 0.6389122704535163
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw1_a0.0003_w0.25",
+        "pearson": 0.6180936836765372,
+        "HepG2": 0.615940467244566,
+        "Jurkat": 0.5475702311372361,
+        "K562": 0.6668110561735773,
+        "RPE1": 0.6393258298476804
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.25_bw1_a0.0003_w0.1",
+        "pearson": 0.6180202758830082,
+        "HepG2": 0.615890179970458,
+        "Jurkat": 0.5476771828388344,
+        "K562": 0.6667644171120595,
+        "RPE1": 0.6390166654410449
+      },
+      {
+        "model": "baseline_scored_kernel_ridge3_w0.4",
+        "pearson": 0.6180093739145499,
+        "HepG2": 0.6157703463447365,
+        "Jurkat": 0.5476178010013345,
+        "K562": 0.6667900139874092,
+        "RPE1": 0.6391228215245465
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw1_a0.0003_w0.25",
+        "pearson": 0.6179853996359741,
+        "HepG2": 0.6158430395705224,
+        "Jurkat": 0.5480001087752068,
+        "K562": 0.6669762491950267,
+        "RPE1": 0.6383613543095743
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.5_bw1_a0.0003_w0.1",
+        "pearson": 0.6179697565120673,
+        "HepG2": 0.6158336842321326,
+        "Jurkat": 0.5478440500064239,
+        "K562": 0.6668148391179662,
+        "RPE1": 0.6386408201965043
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.25_bw0.5_a0.0003_w0.1",
+        "pearson": 0.617875938111984,
+        "HepG2": 0.6157505673445417,
+        "Jurkat": 0.5476960405566066,
+        "K562": 0.6664862397396372,
+        "RPE1": 0.638846333202839
+      },
+      {
+        "model": "baseline_plus_allgene_x0.5_y0.5_bw0.5_a0.0003_w0.1",
+        "pearson": 0.6178039869735175,
+        "HepG2": 0.6156611289070076,
+        "Jurkat": 0.5478551069075035,
+        "K562": 0.6665107388594416,
+        "RPE1": 0.6384513474307982
+      },
+      {
+        "model": "baseline_plus_allgene_x0.25_y0.25_bw1_a0.0003_w0.25",
+        "pearson": 0.6178004789310033,
+        "HepG2": 0.6158505372599955,
+        "Jurkat": 0.5474897652186483,
+        "K562": 0.6665007225031262,
+        "RPE1": 0.6386341786412921
+      }
+    ]
+  },
+  "warning": "Validation splits have been used in prior development; results are exploratory."
+}
