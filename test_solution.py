@@ -76,6 +76,22 @@ class PredictionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Cell counts"):
             predict_candidates(self.observed, query, self.genes, include_advanced=False)
 
+    def test_pearson_ridge_matches_normalized_target_reference(self):
+        query = pd.DataFrame([{"id": "A_t3", "line": "A", "target_gene": "t3"}])
+        actual = predict_candidates(self.observed, query, self.genes, include_advanced=False)
+        x = self.observed.loc[self.observed["id"].isin(["B_t1", "B_t2"]), self.genes].to_numpy(dtype=float)
+        y = self.observed.loc[self.observed["id"].isin(["A_t1", "A_t2"]), self.genes].to_numpy(dtype=float)
+        xq = self.observed.loc[self.observed["id"] == "B_t3", self.genes].to_numpy(dtype=float)
+        y = y - y.mean(axis=1, keepdims=True)
+        norms = np.linalg.norm(y, axis=1)
+        y /= np.maximum(norms, 0.1 * np.median(norms))[:, None] ** 0.25
+        xm, ym = x.mean(axis=0), y.mean(axis=0)
+        z = x - xm
+        gram = z.T @ z
+        scale = np.trace(gram) / len(self.genes)
+        expected = (xq - xm) @ np.linalg.solve(gram + scale * np.eye(len(self.genes)), z.T @ (y - ym)) + ym
+        np.testing.assert_allclose(actual["ridge_pearson025"], expected, atol=1e-10)
+
     def test_advanced_models_are_reproducible_and_predict_multiple_outputs(self):
         rng = np.random.default_rng(42)
         x = rng.normal(size=(80, 5))
@@ -106,7 +122,7 @@ class PredictionTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "identical paired inputs"):
             nonlinear_predictions(np.ones((3, 2)), np.ones((3, 2)), np.ones((1, 2)))
 
-    def test_run_uses_requested_blend_not_selection_winner(self):
+    def test_run_uses_configured_model_not_selection_winner(self):
         genes = ["a", "b", "c"]
         train = pd.DataFrame([
             {"fold": "train", "target_gene": "t0", "a": 1., "b": 2., "c": 3.},
@@ -116,11 +132,11 @@ class PredictionTests(unittest.TestCase):
         test = pd.DataFrame({"id": ["test1"]})
         validation = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.], [1., 2., 3.]]),
-            "ridge_mlp0.25": np.array([[3., 2., 1.], [3., 2., 1.]]),
+            "ridge_pearson025": np.array([[3., 2., 1.], [3., 2., 1.]]),
         }
         test_predictions = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.]]),
-            "ridge_mlp0.25": np.array([[4., 5., 6.]]),
+            "ridge_pearson025": np.array([[4., 5., 6.]]),
         }
         train["line"] = "A"
         with tempfile.TemporaryDirectory() as temp:
@@ -132,7 +148,7 @@ class PredictionTests(unittest.TestCase):
                 run(data_dir, data_dir / "out")
             results = json.loads((data_dir / "out" / "validation.json").read_text())
             self.assertEqual(results["selection_best_model"], "ridge_a1_cells0.5")
-            self.assertEqual(results["selected_model"], "ridge_mlp0.25")
+            self.assertEqual(results["selected_model"], "ridge_pearson025")
             output = pd.read_csv(data_dir / "out" / "submission.csv")
             np.testing.assert_allclose(output[genes].to_numpy(dtype=float), [[4., 5., 6.]])
 

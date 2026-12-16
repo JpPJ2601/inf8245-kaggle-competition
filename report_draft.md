@@ -33,7 +33,7 @@ centered by the provider, so this split does not undo that preprocessing.
 
 We report mean per-entry Pearson correlation over scored genes, excluding the
 knocked-down gene; a constant prediction scores zero. The selection subset
-is used to compare candidates. The current blend was manually chosen after
+is used to compare candidates. The current model was manually chosen after
 the reporting scores were observed, so the reporting subset is not an
 independent assessment or a substitute for test-set results.
 
@@ -63,9 +63,11 @@ We additionally compare a 128-64 ReLU neural network fitted with Adam and
 training-only early stopping, and blends of 25% or 50% network predictions
 with cell-weighted ridge. The fixed-seed early-stopping split withholds 15%
 of paired training targets; its chosen network is not subsequently refit.
-For test prediction, the pipeline fits pairwise mappings from released entries
-(reserving the network's internal early-stopping split). The current
-submission uses 75% cell-weighted ridge and 25% neural-network predictions.
+The current model centers each destination training response across genes and
+divides it by its L2 norm to the power 0.25, with a floor at 10% of the
+median norm, before fitting cell-weighted ridge. This downweights large
+responses to better align fitting with row-wise correlation. For test
+prediction, pairwise mappings are fitted from released entries.
 Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
 
@@ -78,7 +80,7 @@ are in `README.md` and `final.ipynb`.
 | Ridge α=0.1, weight 1 | 0.5553 | 0.5636 |
 | Ridge α=1, weight 0.5 | 0.5670 | 0.5742 |
 | Ridge α=1, weight 1 | 0.6017 | 0.6013 |
-| Ridge α=1, square-root cell weighting | **0.6041** | 0.6041 |
+| Ridge α=1, square-root cell weighting | 0.6041 | 0.6041 |
 | Ridge α=1, linear cell weighting | 0.6010 | 0.6031 |
 | Ridge α=10, weight 0.5 | 0.5397 | 0.5492 |
 | Ridge α=10, weight 1 | 0.5709 | 0.5748 |
@@ -91,12 +93,14 @@ are in `README.md` and `final.ipynb`.
 | Neural network, 128-64 | 0.5251 | 0.5301 |
 | Ridge + 25% neural network | 0.6038 | 0.6060 |
 | Ridge + 50% neural network | 0.5904 | 0.5946 |
+| Pearson-aligned ridge, exponent 0.25 | **0.6082** | 0.6064 |
 
-The cell-weighted ridge model's reporting correlations were 0.6284 for HepG2,
-0.5694 for Jurkat, 0.6445 for K562, and 0.5780 for RPE1; those numbers
-do not describe the currently selected blend. These values and the table
-are local validation measurements, not leaderboard scores. The public and
-private leaderboard scores must be entered only after they are available.
+The previous ridge/neural blend obtained 0.61738 on the public leaderboard.
+The current model has not yet been evaluated there. In a separate diagnostic
+on 1,018 genes outside the original validation fold, the current model scored
+0.5838 versus 0.5825 for the previous blend. This diagnostic helped choose
+the model and is not an independent final assessment. All other values in
+the table are local validation measurements, not leaderboard scores.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap
 resampling target genes (10,000 resamples, seed 20261215) gave a 95% interval
 of approximately [-0.0006, 0.0066]. This interval does not account for

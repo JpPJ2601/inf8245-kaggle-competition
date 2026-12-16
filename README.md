@@ -102,9 +102,13 @@ Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
 The pipeline records the best model on the selection scores, but currently
-uses the manually chosen 75% ridge / 25% neural-network blend for submission.
-This choice was made after observing the reporting results, so those results
-are not an independent estimate of its performance. The models are fit using
+uses `ridge_pearson025` for submission. For this model, each destination
+training response is centered across genes and divided by its L2 norm to
+the power 0.25 (with a floor of 10% of the median norm). This reduces the
+influence of high-amplitude responses and is intended to better match the
+per-row Pearson metric. All model choices were informed by observed validation
+results, so the reporting scores are not an independent estimate of
+performance. The models are fit using
 the released entries for test prediction (with the network's internal
 early-stopping split described above). These data are already centered by the dataset provider, including
 the provider's preprocessing of the released data.
@@ -117,8 +121,8 @@ follow the provided sample file; non-finite predictions are rejected.
 ## Local results
 
 On the supplied dataset, the split contained 560 selection and 613 held-out
-entries (480 and 522 distinct genes). The best model on selection was ridge
-penalty 1 with square-root cell-count weighting. Its selection Pearson was
+entries (480 and 522 distinct genes). The previously used ridge model with
+penalty 1 and square-root cell-count weighting had selection Pearson
 0.6041 and reporting Pearson was 0.6041,
 compared with 0.6017 and 0.6013 for the previous unweighted ridge model, and
 0.4248 and 0.4329 for the mean baseline. These are local
@@ -133,11 +137,20 @@ account for experimentation or guarantee an improvement on the test set.
 The best selection and holdout scores in each added family were respectively
 0.5415 and 0.5289 for kNN (k=10), 0.5831 and 0.5881 for RBF kernel ridge
 (0.01), and 0.6040 and 0.6006 for principal-component regression (128).
-The neural network scored 0.5251 and 0.5301, while the manually chosen 25%
-blend with ridge scored 0.6038 and 0.6060. It is not the best selection
-score and was chosen after the reporting scores were observed.
+The neural network scored 0.5251 and 0.5301, while the 25% blend with
+ridge scored 0.6038 and 0.6060. The current Pearson-aligned ridge scored
+0.6082 and 0.6064. Its choice was made after observing reporting scores.
 The reporting split has now been observed across experiments and is no longer
 a strictly untouched final assessment.
+
+An additional diagnostic masks one scored-line entry per target gene absent
+from the suggested validation fold, retaining all other released entries. Run
+`python validate_fresh.py` to reproduce `outputs/fresh_validation.json`.
+On 1,018 targets it scored 0.5838, compared with 0.5825 for the previous
+ridge/neural blend. This set also informed the current choice, differs from
+the competition split, and is not an untouched test set. The previous blend
+received 0.61738 on the public leaderboard; the new model has not yet been
+evaluated there.
 
 The course also requires a short report and presentation, including actual
 Kaggle results and team contributions. These cannot be inferred from local

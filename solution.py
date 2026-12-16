@@ -21,7 +21,7 @@ CELL_POWERS = (0.5, 1.0)
 NEIGHBORS = (10, 30)
 KERNEL_PENALTIES = (0.01, 0.1)
 PCR_RANKS = (32, 128)
-SUBMISSION_MODEL = "ridge_mlp0.25"
+SUBMISSION_MODEL = "ridge_pearson025"
 
 
 def load_data(data_dir):
@@ -201,6 +201,7 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
     ridge_sum = {alpha: np.zeros_like(raw_sum) for alpha in ALPHAS}
     cell_sum = {power: np.zeros_like(raw_sum) for power in CELL_POWERS}
     cell_counts = {power: np.zeros(len(queries)) for power in cell_sum}
+    pearson_sum = np.zeros_like(raw_sum)
     alternatives = {
         **{f"knn_k{k}": np.zeros_like(raw_sum) for k in NEIGHBORS},
         **{f"rbf_a{penalty:g}": np.zeros_like(raw_sum) for penalty in KERNEL_PENALTIES},
@@ -252,6 +253,19 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
             query_projection = (x_query - x_mean) @ eigenvectors
             w = np.sqrt(cells[source_idx] / cell_medians[source])
             alternative_counts[query_idx] += w
+            centered_y = y - y.mean(axis=1, keepdims=True)
+            row_norm = np.linalg.norm(centered_y, axis=1)
+            floor = 0.1 * np.median(row_norm)
+            if floor <= 0:
+                raise ValueError(f"Zero median response norm for {source} -> {destination}.")
+            normalized_y = centered_y / np.maximum(row_norm, floor)[:, None] ** 0.25
+            normalized_mean = normalized_y.mean(axis=0)
+            normalized_projection = eigenvectors.T @ (x_centered.T @ (normalized_y - normalized_mean))
+            pearson_prediction = (
+                query_projection @ (normalized_projection / (eigenvalues[:, None] + scale))
+                + normalized_mean
+            )
+            pearson_sum[query_idx] += w[:, None] * pearson_prediction
             for name, prediction in nonlinear_predictions(x, y, x_query).items():
                 alternatives[name][query_idx] += w[:, None] * prediction
             if include_advanced:
@@ -289,6 +303,7 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
             )
     for power in cell_sum:
         candidates[f"ridge_a1_cells{power:g}"] = cell_sum[power] / cell_counts[power][:, None]
+    candidates["ridge_pearson025"] = pearson_sum / alternative_counts[:, None]
     for name, total in alternatives.items():
         candidates[name] = total / alternative_counts[:, None]
     if include_advanced:
@@ -353,7 +368,9 @@ def run(data_dir, output_dir):
     (output_dir / "validation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(results, indent=2), flush=True)
     print("Fitting on all released data and predicting test rows...", flush=True)
-    predictions = predict_candidates(train, test, genes)[chosen]
+    predictions = predict_candidates(train, test, genes, include_advanced=chosen in {
+        "mlp_128_64", "ridge_mlp0.25", "ridge_mlp0.5",
+    })[chosen]
     if not np.isfinite(predictions).all():
         raise ValueError("Predictions contain non-finite values.")
     sample_ids = pd.read_csv(data_dir / "sample_submission.csv", usecols=["id"])["id"]
