@@ -258,8 +258,3 @@ split, and is not an untouched test set. The previous residual ridge
 received 0.63098 on the public leaderboard; the new model has not yet been
 evaluated there.
 
-The course also requires a short report and presentation, including actual
-Kaggle results and team contributions. These cannot be inferred from local
-validation. `report_draft.md` and `presentation_draft.md` are starting points;
-complete them with the team's verified information and use the required report
-format.
