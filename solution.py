@@ -1,0 +1,292 @@
+"""Reproducible cross-cell-line knockdown prediction and validation."""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+
+os.environ["OPENBLAS_NUM_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
+
+import numpy as np
+import pandas as pd
+
+
+ROOT = Path(__file__).resolve().parent
+DEFAULT_DATA = ROOT / "data"
+ALPHAS = (0.1, 1.0, 10.0)
+BLENDS = (0.0, 0.5, 1.0)
+CELL_POWERS = (0.5, 1.0)
+NEIGHBORS = (10, 30)
+KERNEL_PENALTIES = (0.01, 0.1)
+PCR_RANKS = (32, 128)
+
+
+def load_data(data_dir):
+    genes = pd.read_csv(data_dir / "genes.csv")
+    scored = genes.loc[genes["scored"] == True, "gene_id"].tolist()
+    sample = pd.read_csv(data_dir / "sample_submission.csv", nrows=0)
+    if len(scored) != 500 or set(sample.columns[1:]) != set(scored):
+        raise ValueError("The scored genes and sample submission columns disagree.")
+    scored = sample.columns[1:].tolist()
+    metadata = ["id", "line", "target_gene", "n_cells", "fold", "extra_line"]
+    train = pd.read_parquet(data_dir / "train.parquet", columns=metadata + scored)
+    test = pd.read_csv(data_dir / "test.csv")
+    if train.duplicated(["line", "target_gene"]).any():
+        raise ValueError("Duplicate training line/target pairs.")
+    if not train["fold"].isin(["train", "val"]).all():
+        raise ValueError("Unexpected fold in training data.")
+    return train, test, scored
+
+
+def response_matrix(frame, genes):
+    values = frame[genes].to_numpy(dtype=np.float64, copy=True)
+    targets = frame["target_gene"].to_numpy()
+    for j, gene in enumerate(genes):
+        if np.isinf(values[:, j]).any():
+            raise ValueError(f"Infinite response for {gene}.")
+        missing = ~np.isfinite(values[:, j])
+        if np.any(missing & (targets != gene)):
+            raise ValueError(f"Unexpected missing or infinite response for {gene}.")
+    return np.nan_to_num(values, nan=0.0)
+
+
+def pearson_rows(predictions, truth, targets, genes):
+    """Competition metric, excluding the target and assigning zero to constants."""
+    truth = truth.copy()
+    predictions = predictions.copy()
+    gene_index = {gene: i for i, gene in enumerate(genes)}
+    for i, target in enumerate(targets):
+        j = gene_index.get(target)
+        if j is not None:
+            truth[i, j] = np.nan
+            predictions[i, j] = np.nan
+    expected = np.ones_like(truth, dtype=bool)
+    for i, target in enumerate(targets):
+        j = gene_index.get(target)
+        if j is not None:
+            expected[i, j] = False
+    if not np.isfinite(truth[expected]).all() or not np.isfinite(predictions[expected]).all():
+        raise ValueError("Non-finite score input outside the knocked-down gene.")
+    valid = np.isfinite(truth) & np.isfinite(predictions)
+    count = valid.sum(axis=1)
+    if np.any(count < 2):
+        raise ValueError("Not enough finite values to compute correlation.")
+    truth_mean = np.where(valid, truth, 0).sum(axis=1) / count
+    pred_mean = np.where(valid, predictions, 0).sum(axis=1) / count
+    y = np.where(valid, truth - truth_mean[:, None], 0)
+    p = np.where(valid, predictions - pred_mean[:, None], 0)
+    numerator = np.sum(y * p, axis=1)
+    denominator = np.linalg.norm(y, axis=1) * np.linalg.norm(p, axis=1)
+    return np.divide(numerator, denominator, out=np.zeros_like(numerator), where=denominator > 0)
+
+
+def nonlinear_predictions(x, y, x_query):
+    """Fit RBF kernel ridge and nearest-neighbor regressors on paired targets."""
+    x_norm = np.einsum("ij,ij->i", x, x)
+    query_norm = np.einsum("ij,ij->i", x_query, x_query)
+    distances = np.maximum(x_norm[:, None] + x_norm[None, :] - 2 * x @ x.T, 0)
+    query_distances = np.maximum(query_norm[:, None] + x_norm[None, :] - 2 * x_query @ x.T, 0)
+    positive = distances[distances > 1e-12]
+    if positive.size == 0:
+        raise ValueError("Cannot fit nonlinear models on identical paired inputs.")
+    bandwidth = np.median(positive)
+    result = {}
+    for k in NEIGHBORS:
+        n = min(k, len(x))
+        indices = np.argsort(query_distances, axis=1, kind="stable")[:, :n]
+        result[f"knn_k{k}"] = y[indices].mean(axis=1)
+    kernel = np.exp(-distances / bandwidth)
+    query_kernel = np.exp(-query_distances / bandwidth)
+    y_mean = y.mean(axis=0)
+    eigenvalues, eigenvectors = np.linalg.eigh(kernel)
+    eigenvalues = np.maximum(eigenvalues, 0)
+    projection = eigenvectors.T @ (y - y_mean)
+    query_projection = query_kernel @ eigenvectors
+    for penalty in KERNEL_PENALTIES:
+        result[f"rbf_a{penalty:g}"] = (
+            query_projection @ (projection / (eigenvalues[:, None] + penalty * len(x)))
+            + y_mean
+        )
+    return result
+
+
+def predict_candidates(observed, queries, genes):
+    """Predict from observed lines with linear and nonlinear pairwise models."""
+    values = response_matrix(observed, genes)
+    observed = observed.reset_index(drop=True)
+    queries = queries.reset_index(drop=True)
+    lines = sorted(observed["line"].unique())
+    by_line = {
+        line: observed.index[observed["line"] == line].to_numpy()
+        for line in lines
+    }
+    indexes = {
+        line: {observed.at[i, "target_gene"]: i for i in indices}
+        for line, indices in by_line.items()
+    }
+    for line, target in zip(queries["line"], queries["target_gene"]):
+        if line in indexes and target in indexes[line]:
+            raise ValueError(f"Query {line}/{target} is already in observed data.")
+    raw_sum = np.zeros((len(queries), len(genes)))
+    ridge_sum = {alpha: np.zeros_like(raw_sum) for alpha in ALPHAS}
+    cell_sum = {power: np.zeros_like(raw_sum) for power in CELL_POWERS}
+    cell_counts = {power: np.zeros(len(queries)) for power in cell_sum}
+    alternatives = {
+        **{f"knn_k{k}": np.zeros_like(raw_sum) for k in NEIGHBORS},
+        **{f"rbf_a{penalty:g}": np.zeros_like(raw_sum) for penalty in KERNEL_PENALTIES},
+        **{f"pcr_r{rank}": np.zeros_like(raw_sum) for rank in PCR_RANKS},
+    }
+    alternative_counts = np.zeros(len(queries))
+    cells = observed["n_cells"].to_numpy(dtype=float)
+    if not np.isfinite(cells).all() or np.any(cells <= 0):
+        raise ValueError("Cell counts must be finite and positive.")
+    cell_medians = observed.groupby("line")["n_cells"].median().to_dict()
+    counts = np.zeros(len(queries), dtype=int)
+
+    for destination in sorted(queries["line"].unique()):
+        if destination not in indexes:
+            raise ValueError(f"No training data for destination line {destination}.")
+        query_rows = np.flatnonzero(queries["line"].to_numpy() == destination)
+        for source in lines:
+            if source == destination:
+                continue
+            available = [
+                (i, indexes[source][queries.at[i, "target_gene"]])
+                for i in query_rows
+                if queries.at[i, "target_gene"] in indexes[source]
+            ]
+            if not available:
+                continue
+            query_idx, source_idx = (np.array(x, dtype=int) for x in zip(*available))
+            x_query = values[source_idx]
+            raw_sum[query_idx] += x_query
+            counts[query_idx] += 1
+
+            shared = sorted(set(indexes[source]) & set(indexes[destination]))
+            if len(shared) < 2:
+                raise ValueError(f"Insufficient paired targets for {source} -> {destination}.")
+            x = values[[indexes[source][gene] for gene in shared]]
+            y = values[[indexes[destination][gene] for gene in shared]]
+            x_mean, y_mean = x.mean(axis=0), y.mean(axis=0)
+            x_centered = x - x_mean
+            y_centered = y - y_mean
+            gram = x_centered.T @ x_centered
+            scale = np.trace(gram) / len(genes)
+            if scale <= 0:
+                raise ValueError(f"Zero variance for {source} -> {destination}.")
+            eigenvalues, eigenvectors = np.linalg.eigh(gram)
+            eigenvalues = np.maximum(eigenvalues, 0)
+            projection = eigenvectors.T @ (x_centered.T @ y_centered)
+            query_projection = (x_query - x_mean) @ eigenvectors
+            w = np.sqrt(cells[source_idx] / cell_medians[source])
+            alternative_counts[query_idx] += w
+            for name, prediction in nonlinear_predictions(x, y, x_query).items():
+                alternatives[name][query_idx] += w[:, None] * prediction
+            for rank in PCR_RANKS:
+                n = min(rank, len(eigenvalues))
+                prediction = (
+                    query_projection[:, -n:]
+                    @ (projection[-n:] / (eigenvalues[-n:, None] + scale))
+                    + y_mean
+                )
+                alternatives[f"pcr_r{rank}"][query_idx] += w[:, None] * prediction
+            for alpha in ALPHAS:
+                mapped = (
+                    query_projection @ (projection / (eigenvalues[:, None] + alpha * scale))
+                    + y_mean
+                )
+                ridge_sum[alpha][query_idx] += mapped
+                if alpha == 1.0:
+                    for power in cell_sum:
+                        w = (cells[source_idx] / cell_medians[source]) ** power
+                        cell_sum[power][query_idx] += w[:, None] * mapped
+                        cell_counts[power][query_idx] += w
+    if np.any(counts == 0):
+        missing = queries.loc[counts == 0, "id"].tolist()
+        raise ValueError(f"No other-line observations for: {missing[:5]}")
+    baseline = raw_sum / counts[:, None]
+    candidates = {"mean": baseline}
+    for alpha in ALPHAS:
+        mapped = ridge_sum[alpha] / counts[:, None]
+        for blend in BLENDS[1:]:
+            candidates[f"ridge_a{alpha:g}_b{blend:g}"] = (
+                (1 - blend) * baseline + blend * mapped
+            )
+    for power in cell_sum:
+        candidates[f"ridge_a1_cells{power:g}"] = cell_sum[power] / cell_counts[power][:, None]
+    for name, total in alternatives.items():
+        candidates[name] = total / alternative_counts[:, None]
+    return candidates
+
+
+def selection_mask(targets):
+    """Separate model selection and reporting by knocked-down gene."""
+    return np.array([
+        int(hashlib.sha256(gene.encode("utf-8")).hexdigest()[:8], 16) % 2 == 0
+        for gene in targets
+    ])
+
+
+def run(data_dir, output_dir):
+    train, test, genes = load_data(data_dir)
+    observed = train.loc[train["fold"] == "train"].copy()
+    validation = train.loc[train["fold"] == "val"].copy().reset_index(drop=True)
+    if validation.empty:
+        raise ValueError("The suggested validation fold is empty.")
+    print("Computing validation predictions...", flush=True)
+    candidates = predict_candidates(observed, validation, genes)
+    truth = validation[genes].to_numpy(dtype=np.float64)
+    targets = validation["target_gene"].to_numpy()
+    select = selection_mask(targets)
+    if not select.any() or select.all():
+        raise ValueError("Gene-based validation split is empty.")
+    scores = {
+        name: pearson_rows(pred, truth, targets, genes)
+        for name, pred in candidates.items()
+    }
+    selection_scores = {name: float(score[select].mean()) for name, score in scores.items()}
+    chosen = max(selection_scores, key=selection_scores.get)
+    results = {
+        "validation_rows": len(validation),
+        "selection_rows": int(select.sum()),
+        "holdout_rows": int((~select).sum()),
+        "selection_genes": int(validation.loc[select, "target_gene"].nunique()),
+        "holdout_genes": int(validation.loc[~select, "target_gene"].nunique()),
+        "selected_model": chosen,
+        "models": {
+            name: {
+                "selection_pearson": selection_scores[name],
+                "holdout_pearson": float(score[~select].mean()),
+            }
+            for name, score in scores.items()
+        },
+        "selected_holdout_by_line": {
+            line: float(scores[chosen][(~select) & validation["line"].eq(line).to_numpy()].mean())
+            for line in sorted(validation["line"].unique())
+        },
+    }
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / "validation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
+    print(json.dumps(results, indent=2), flush=True)
+    print("Fitting on all released data and predicting test rows...", flush=True)
+    predictions = predict_candidates(train, test, genes)[chosen]
+    if not np.isfinite(predictions).all():
+        raise ValueError("Predictions contain non-finite values.")
+    sample_ids = pd.read_csv(data_dir / "sample_submission.csv", usecols=["id"])["id"]
+    if test["id"].duplicated().any() or sample_ids.duplicated().any() or set(test["id"]) != set(sample_ids):
+        raise ValueError("Test IDs do not match the sample submission.")
+    submission = pd.DataFrame(predictions, columns=genes)
+    submission.insert(0, "id", test["id"])
+    submission = submission.set_index("id").loc[sample_ids].reset_index()
+    submission.to_csv(output_dir / "submission.csv", index=False, float_format="%.10g")
+    print(f"Saved {len(submission)} predictions to {output_dir / 'submission.csv'}", flush=True)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--data-dir", type=Path, default=DEFAULT_DATA)
+    parser.add_argument("--output-dir", type=Path, default=ROOT / "outputs")
+    args = parser.parse_args()
+    run(args.data_dir, args.output_dir)
