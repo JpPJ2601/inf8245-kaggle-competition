@@ -124,6 +124,11 @@ class PredictionTests(unittest.TestCase):
         result = predict_extended(observed, query, genes)
         self.assertEqual(result.shape, (1, 3))
         self.assertTrue(np.isfinite(result).all())
+        np.testing.assert_allclose(result, predict_extended(observed, query, genes, ridge_alpha=10))
+        alternative = predict_extended(observed, query, genes, ridge_alpha=3)
+        self.assertFalse(np.allclose(result, alternative))
+        with self.assertRaisesRegex(ValueError, "Ridge alpha"):
+            predict_extended(observed, query, genes, ridge_alpha=0)
         observed.loc[2, "ENSGextra"] = np.nan
         with self.assertRaisesRegex(ValueError, "Unexpected missing response"):
             predict_extended(observed, query, genes)

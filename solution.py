@@ -387,8 +387,10 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
     return candidates
 
 
-def predict_extended(observed, queries, genes):
+def predict_extended(observed, queries, genes, ridge_alpha=10.0):
     """Fit residual ridge using all measured source genes."""
+    if not np.isfinite(ridge_alpha) or ridge_alpha <= 0:
+        raise ValueError("Ridge alpha must be finite and positive.")
     measured = [name for name in observed.columns if name.startswith("ENSG")]
     if not set(genes).issubset(measured):
         raise ValueError("Measured genes do not contain all scored genes.")
@@ -472,7 +474,7 @@ def predict_extended(observed, queries, genes):
             eigenvalues = np.maximum(eigenvalues, 0)
             prediction = (
                 ((x_query @ x.T) @ eigenvectors)
-                @ ((eigenvectors.T @ (residual - y_mean)) / (eigenvalues[:, None] + 10 * scale))
+                @ ((eigenvectors.T @ (residual - y_mean)) / (eigenvalues[:, None] + ridge_alpha * scale))
                 + y_mean + 0.25 * query_base
             )
             weight = np.sqrt(cells[si] / medians[source])

@@ -68,6 +68,30 @@ The notebook embeds a snapshot of `solution.py`; update the snapshot if the
 main pipeline changes. It is an experiment and does not replace the required
 `final.ipynb` or guarantee exact reproduction of a submitted file.
 
+### Kaggle multi-model notebook
+
+Import `kaggle_models.ipynb`, attach the official files through **Add Input**
+and run all cells. Choose a GPU in Kaggle settings to accelerate the PyTorch
+MLP; the other models run on CPU. The notebook requires the Kaggle environment
+to provide PyTorch, scikit-learn, LightGBM and XGBoost. It compares kernel and
+ridge hyperparameters and ensemble weights, global versus destination-specific
+pooled ridge, an MLP, a fixed-kernel Gaussian process, Bayesian ridge and two
+shallow configurations each of LightGBM and XGBoost. Boosting and Bayesian
+ridge use training-only input/output PCA to limit runtime; the GP mean is
+equivalent to a particular kernel ridge prediction. Candidate components are
+also blended into the existing ensemble. Selection by destination is reported
+separately and has greater overfitting risk.
+
+The notebook writes `models_validation.csv` and `models_selection.json` in
+`/kaggle/working`. To generate a submission after reviewing results, set
+`GERAR_SUBMISSAO = True` in the last cell and execute that cell. Model training
+is repeated using all released data, which can take substantial time; the
+submission is experimental and does not replace `final.ipynb`. Selection and
+reporting genes have both previously informed development, so the scores are
+exploratory rather than independent or leaderboard results. The notebook
+embeds snapshots of `solution.py`, `experiment_kernel.py` and
+`kaggle_models_experiment.py`; refresh those cells after changing the sources.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
