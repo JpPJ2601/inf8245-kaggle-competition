@@ -22,7 +22,7 @@ def main():
     predictions = predict_candidates(observed, validation, genes)
     targets = validation["target_gene"].to_numpy()
     truth = validation[genes].to_numpy(dtype=float)
-    names = ("ridge_mlp0.25", "ridge_a1_cells0.5", "ridge_pearson025")
+    names = ("ridge_mlp0.25", "ridge_a1_cells0.5", "ridge_pearson025", "ridge_residual025")
     scores = {
         name: pearson_rows(predictions[name], truth, targets, genes)
         for name in names

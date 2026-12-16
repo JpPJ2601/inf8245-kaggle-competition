@@ -21,7 +21,7 @@ CELL_POWERS = (0.5, 1.0)
 NEIGHBORS = (10, 30)
 KERNEL_PENALTIES = (0.01, 0.1)
 PCR_RANKS = (32, 128)
-SUBMISSION_MODEL = "ridge_pearson025"
+SUBMISSION_MODEL = "ridge_residual025"
 
 
 def load_data(data_dir):
@@ -202,6 +202,7 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
     cell_sum = {power: np.zeros_like(raw_sum) for power in CELL_POWERS}
     cell_counts = {power: np.zeros(len(queries)) for power in cell_sum}
     pearson_sum = np.zeros_like(raw_sum)
+    residual_sum = np.zeros_like(raw_sum)
     alternatives = {
         **{f"knn_k{k}": np.zeros_like(raw_sum) for k in NEIGHBORS},
         **{f"rbf_a{penalty:g}": np.zeros_like(raw_sum) for penalty in KERNEL_PENALTIES},
@@ -266,6 +267,34 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
                 + normalized_mean
             )
             pearson_sum[query_idx] += w[:, None] * pearson_prediction
+            centered_x = x - x.mean(axis=1, keepdims=True)
+            centered_query = x_query - x_query.mean(axis=1, keepdims=True)
+            x_norms = np.linalg.norm(centered_x, axis=1)
+            x_floor = 0.1 * np.median(x_norms)
+            if x_floor <= 0:
+                raise ValueError(f"Zero median input norm for {source} -> {destination}.")
+            normalized_x = centered_x / np.maximum(x_norms, x_floor)[:, None] ** 0.25
+            normalized_query = centered_query / np.maximum(
+                np.linalg.norm(centered_query, axis=1), x_floor
+            )[:, None] ** 0.25
+            residual = normalized_y - 0.25 * normalized_x
+            input_mean, residual_mean = normalized_x.mean(axis=0), residual.mean(axis=0)
+            centered_input = normalized_x - input_mean
+            residual_gram = centered_input.T @ centered_input
+            residual_scale = np.trace(residual_gram) / len(genes)
+            if residual_scale <= 0:
+                raise ValueError(f"Zero normalized input variance for {source} -> {destination}.")
+            residual_eigenvalues, residual_eigenvectors = np.linalg.eigh(residual_gram)
+            residual_eigenvalues = np.maximum(residual_eigenvalues, 0)
+            residual_projection = residual_eigenvectors.T @ (
+                centered_input.T @ (residual - residual_mean)
+            )
+            residual_prediction = (
+                (normalized_query - input_mean) @ residual_eigenvectors
+                @ (residual_projection / (residual_eigenvalues[:, None] + residual_scale))
+                + residual_mean + 0.25 * normalized_query
+            )
+            residual_sum[query_idx] += w[:, None] * residual_prediction
             for name, prediction in nonlinear_predictions(x, y, x_query).items():
                 alternatives[name][query_idx] += w[:, None] * prediction
             if include_advanced:
@@ -304,6 +333,7 @@ def predict_candidates(observed, queries, genes, include_advanced=True):
     for power in cell_sum:
         candidates[f"ridge_a1_cells{power:g}"] = cell_sum[power] / cell_counts[power][:, None]
     candidates["ridge_pearson025"] = pearson_sum / alternative_counts[:, None]
+    candidates["ridge_residual025"] = residual_sum / alternative_counts[:, None]
     for name, total in alternatives.items():
         candidates[name] = total / alternative_counts[:, None]
     if include_advanced:
