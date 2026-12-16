@@ -63,10 +63,12 @@ We additionally compare a 128-64 ReLU neural network fitted with Adam and
 training-only early stopping, and blends of 25% or 50% network predictions
 with cell-weighted ridge. The fixed-seed early-stopping split withholds 15%
 of paired training targets; its chosen network is not subsequently refit.
-The current model centers each destination training response across genes and
-divides it by its L2 norm to the power 0.25, with a floor at 10% of the
-median norm, before fitting cell-weighted ridge. This downweights large
-responses to better align fitting with row-wise correlation. For test
+The current model centers each source and destination response across genes
+and divides by its L2 norm to the power 0.25, with a floor at 10% of the
+respective training median norm. It fits ridge to the destination residual
+after subtracting 0.25 times the normalized source, then adds that source
+component back to predictions. This retains a direct response signal while
+downweighting large responses. For test
 prediction, pairwise mappings are fitted from released entries.
 Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
@@ -93,12 +95,13 @@ are in `README.md` and `final.ipynb`.
 | Neural network, 128-64 | 0.5251 | 0.5301 |
 | Ridge + 25% neural network | 0.6038 | 0.6060 |
 | Ridge + 50% neural network | 0.5904 | 0.5946 |
-| Pearson-aligned ridge, exponent 0.25 | **0.6082** | 0.6064 |
+| Pearson-aligned ridge, exponent 0.25 | 0.6082 | 0.6064 |
+| Normalized residual ridge | **0.6162** | 0.6186 |
 
-The previous ridge/neural blend obtained 0.61738 on the public leaderboard.
+The previous Pearson-aligned ridge obtained 0.61888 on the public leaderboard.
 The current model has not yet been evaluated there. In a separate diagnostic
 on 1,018 genes outside the original validation fold, the current model scored
-0.5838 versus 0.5825 for the previous blend. This diagnostic helped choose
+0.5968 versus 0.5838 for the previous ridge. This diagnostic helped choose
 the model and is not an independent final assessment. All other values in
 the table are local validation measurements, not leaderboard scores.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap

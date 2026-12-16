@@ -102,11 +102,15 @@ Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
 The pipeline records the best model on the selection scores, but currently
-uses `ridge_pearson025` for submission. For this model, each destination
-training response is centered across genes and divided by its L2 norm to
-the power 0.25 (with a floor of 10% of the median norm). This reduces the
-influence of high-amplitude responses and is intended to better match the
-per-row Pearson metric. All model choices were informed by observed validation
+uses `ridge_residual025` for submission. For each pair of lines, the model
+centers each input and output response across genes and divides it by its L2
+norm to the power 0.25, with separate input and output floors of 10% of
+their respective training median norms. It then fits a ridge mapping to the
+residual between the normalized destination and 0.25 times the normalized
+source, and adds 0.25 times the normalized source to the prediction.
+Input normalization at inference uses the training input floor. This keeps
+a direct response signal while learning corrections and reducing the influence
+of high-amplitude responses. All model choices were informed by observed validation
 results, so the reporting scores are not an independent estimate of
 performance. The models are fit using
 the released entries for test prediction (with the network's internal
@@ -138,18 +142,20 @@ The best selection and holdout scores in each added family were respectively
 0.5415 and 0.5289 for kNN (k=10), 0.5831 and 0.5881 for RBF kernel ridge
 (0.01), and 0.6040 and 0.6006 for principal-component regression (128).
 The neural network scored 0.5251 and 0.5301, while the 25% blend with
-ridge scored 0.6038 and 0.6060. The current Pearson-aligned ridge scored
-0.6082 and 0.6064. Its choice was made after observing reporting scores.
+ridge scored 0.6038 and 0.6060. The previous Pearson-aligned ridge scored
+0.6082 and 0.6064. The current residual model scored 0.6162 and 0.6186.
+Its choice was made after observing reporting scores.
 The reporting split has now been observed across experiments and is no longer
 a strictly untouched final assessment.
 
 An additional diagnostic masks one scored-line entry per target gene absent
 from the suggested validation fold, retaining all other released entries. Run
 `python validate_fresh.py` to reproduce `outputs/fresh_validation.json`.
-On 1,018 targets it scored 0.5838, compared with 0.5825 for the previous
-ridge/neural blend. This set also informed the current choice, differs from
-the competition split, and is not an untouched test set. The previous blend
-received 0.61738 on the public leaderboard; the new model has not yet been
+On 1,018 targets the residual model scored 0.5968, compared with 0.5838 for
+the previous Pearson-aligned ridge and 0.5825 for the ridge/neural blend.
+This set also informed the current choice, differs from the competition
+split, and is not an untouched test set. The previous Pearson-aligned ridge
+received 0.61888 on the public leaderboard; the new model has not yet been
 evaluated there.
 
 The course also requires a short report and presentation, including actual

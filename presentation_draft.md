@@ -44,9 +44,10 @@ Target: 10 minutes, followed by questions.
 - Best kNN: 0.5415 / 0.5289; RBF kernel: 0.5831 / 0.5881;
   principal-component regression: 0.6040 / 0.6006.
 - Neural network: 0.5251 / 0.5301; ridge + 25% network: 0.6038 / 0.6060.
-- Current Pearson-aligned ridge: 0.6082 / 0.6064; chosen after seeing results.
+- Pearson-aligned ridge: 0.6082 / 0.6064.
+- Current normalized residual ridge: 0.6162 / 0.6186; chosen after seeing results.
 - Reporting by line for ridge alone: HepG2 0.6284, Jurkat 0.5694, K562 0.6445, RPE1 0.5780.
-- Previous blend's public leaderboard: 0.61738. New model: **to be measured**.
+- Previous Pearson-aligned ridge's public leaderboard: 0.61888. New model: **to be measured**.
   Private leaderboard: **not yet known**.
 
 ## 6. Limitations and next steps
