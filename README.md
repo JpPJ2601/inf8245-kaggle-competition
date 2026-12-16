@@ -52,6 +52,22 @@ validation results. To use another data location from the terminal:
 .\.venv\Scripts\python.exe solution.py --data-dir C:\path\to\data
 ```
 
+### Experimental Kaggle tree notebook
+
+`kaggle_trees.ipynb` is a standalone experiment: import it into a Kaggle
+notebook, add the official competition files through **Add Input**, and run
+all cells in a Kaggle environment with `scikit-learn` installed. It compares
+ExtraTrees and tree/ensemble blends against the existing ensemble using the
+same gene-based validation split. It selects by the selection subset and
+writes `submission_trees_experiment.csv` and `trees_validation.csv` in the
+Kaggle output directory. The reporting subset has already been used during
+development and is not an independent test. Results and successful execution
+on Kaggle are not known until the notebook is run there.
+
+The notebook embeds a snapshot of `solution.py`; update the snapshot if the
+main pipeline changes. It is an experiment and does not replace the required
+`final.ipynb` or guarantee exact reproduction of a submitted file.
+
 Validation gene groups are assigned by SHA-256. The neural network uses a
 fixed random seed (42) and linear algebra runs with one BLAS thread. To reproduce an existing
 CSV byte-for-byte, use the same Python, package versions, and numerical platform;
