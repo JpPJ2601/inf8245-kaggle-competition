@@ -3,7 +3,7 @@
 import hashlib
 import json
 
-from solution import DEFAULT_DATA, ROOT, load_data, pearson_rows, predict_candidates, predict_extended
+from solution import DEFAULT_DATA, ROOT, load_data, normalized_ensemble, pearson_rows, predict_candidates, predict_extended
 
 
 def main():
@@ -21,9 +21,12 @@ def main():
     observed = train.drop(index=rows).reset_index(drop=True)
     predictions = predict_candidates(observed, validation, genes)
     predictions["ridge_residual_all"] = predict_extended(observed, validation, genes)
+    predictions["ensemble_kernel_all"] = normalized_ensemble(
+        predictions["kernel_residual"], predictions["ridge_residual_all"]
+    )
     targets = validation["target_gene"].to_numpy()
     truth = validation[genes].to_numpy(dtype=float)
-    names = ("ridge_mlp0.25", "ridge_a1_cells0.5", "ridge_pearson025", "ridge_residual025", "ridge_residual_all", "kernel_residual")
+    names = ("ridge_mlp0.25", "ridge_a1_cells0.5", "ridge_pearson025", "ridge_residual025", "ridge_residual_all", "kernel_residual", "ensemble_kernel_all")
     scores = {
         name: pearson_rows(predictions[name], truth, targets, genes)
         for name in names

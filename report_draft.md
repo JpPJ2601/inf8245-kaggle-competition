@@ -74,7 +74,10 @@ Genes absent throughout a line and target-gene values are imputed as zero.
 This retains a direct response signal while downweighting large responses. The current model instead fits RBF kernel
 ridge to the residual using normalized responses of the 500 scored genes.
 Its kernel bandwidth is the median positive squared training distance and
-its regularization is 0.001 times the number of paired samples. For test
+its regularization is 0.001 times the number of paired samples. The current
+submission combines 75% of this kernel's prediction direction with 25%
+of the all-gene ridge prediction direction, after independently centering and
+L2-normalizing each predicted row. For test
 prediction, pairwise mappings are fitted from released entries.
 Reproduction instructions and the notebook
 are in `README.md` and `final.ipynb`.
@@ -104,12 +107,13 @@ are in `README.md` and `final.ipynb`.
 | Pearson-aligned ridge, exponent 0.25 | 0.6082 | 0.6064 |
 | Normalized residual ridge | 0.6162 | 0.6186 |
 | All-gene normalized residual ridge | 0.6207 | 0.6257 |
-| RBF kernel residual | **0.6270** | 0.6285 |
+| RBF kernel residual | 0.6270 | 0.6285 |
+| Kernel + 25% all-gene ridge ensemble | **0.6293** | 0.6320 |
 
 The previous residual ridge obtained 0.63098 on the public leaderboard.
 The current model has not yet been evaluated there. In a separate diagnostic
 on 1,018 genes outside the original validation fold, the current model scored
-0.6076 versus 0.6020 for the all-gene residual ridge. This diagnostic helped choose
+0.6103 versus 0.6076 for kernel residual alone. This diagnostic helped choose
 the model and is not an independent final assessment. All other values in
 the table are local validation measurements, not leaderboard scores.
 The reporting improvement over unweighted ridge was 0.0027; a paired bootstrap

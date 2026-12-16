@@ -103,7 +103,10 @@ Validation knockdown genes are deterministically split into selection and
 holdout groups, so no gene appears in both groups. Other-line training
 measurements of a validation gene remain available, as in the actual task.
 The pipeline records the best model on the selection scores, but currently
-uses `kernel_residual` for submission. For each source/destination pair, the
+uses `ensemble_kernel_all` for submission: 75% kernel residual and 25%
+all-gene residual ridge, after centering and L2-normalizing each prediction
+row separately. A constant prediction contributes a zero vector. For each
+source/destination pair in the kernel model, the
 500 scored input and output genes are row-centered and divided by their L2
 norm to the power 0.25, with separate input and output floors of 10% of the
 respective training median. The model learns the normalized output minus
@@ -158,7 +161,8 @@ The neural network scored 0.5251 and 0.5301, while the 25% blend with
 ridge scored 0.6038 and 0.6060. The previous Pearson-aligned ridge scored
 0.6082 and 0.6064. The previous residual model scored 0.6162 and 0.6186;
 the all-gene residual model scored 0.6207 and 0.6257. The current kernel
-residual model scored 0.6270 and 0.6285.
+residual model scored 0.6270 and 0.6285. The ensemble scored 0.6293 and
+0.6320 on selection and reporting respectively.
 Its choice was made after observing reporting scores.
 The reporting split has now been observed across experiments and is no longer
 a strictly untouched final assessment.
@@ -166,8 +170,9 @@ a strictly untouched final assessment.
 An additional diagnostic masks one scored-line entry per target gene absent
 from the suggested validation fold, retaining all other released entries. Run
 `python validate_fresh.py` to reproduce `outputs/fresh_validation.json`.
-On 1,018 targets the kernel model scored 0.6076, compared with 0.6020 for
-the all-gene residual model and 0.5968 for the previous residual model.
+On 1,018 targets the ensemble scored 0.6103, compared with 0.6076 for the
+kernel model, 0.6020 for the all-gene residual model and 0.5968 for the
+previous residual model.
 This set also informed the current choice, differs from the competition
 split, and is not an untouched test set. The previous residual ridge
 received 0.63098 on the public leaderboard; the new model has not yet been

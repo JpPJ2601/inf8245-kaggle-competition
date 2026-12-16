@@ -47,7 +47,8 @@ Target: 10 minutes, followed by questions.
 - Pearson-aligned ridge: 0.6082 / 0.6064.
 - Previous normalized residual ridge: 0.6162 / 0.6186.
 - All-gene residual ridge: 0.6207 / 0.6257.
-- Current RBF kernel residual: 0.6270 / 0.6285; chosen after seeing results.
+- RBF kernel residual: 0.6270 / 0.6285.
+- Current kernel/all-gene ridge ensemble: 0.6293 / 0.6320; chosen after seeing results.
 - Reporting by line for ridge alone: HepG2 0.6284, Jurkat 0.5694, K562 0.6445, RPE1 0.5780.
 - Previous residual ridge's public leaderboard: 0.63098. New model: **to be measured**.
   Private leaderboard: **not yet known**.

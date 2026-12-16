@@ -7,7 +7,7 @@ from unittest.mock import patch
 import numpy as np
 import pandas as pd
 
-from solution import advanced_predictions, nonlinear_predictions, pearson_rows, predict_candidates, predict_extended, residual_kernel, response_matrix, run, selection_mask
+from solution import advanced_predictions, nonlinear_predictions, normalized_ensemble, pearson_rows, predict_candidates, predict_extended, residual_kernel, response_matrix, run, selection_mask
 
 
 class MetricTests(unittest.TestCase):
@@ -171,6 +171,16 @@ class PredictionTests(unittest.TestCase):
         expected = kq @ np.linalg.solve(k + 0.001 * len(x) * np.eye(len(x)), residual - mean) + mean + 0.25 * q
         np.testing.assert_allclose(residual_kernel(x, y, q), expected, atol=1e-10)
 
+    def test_ensemble_is_scale_invariant_and_handles_constant_rows(self):
+        x = np.array([[1., 2., 4.], [2., 2., 2.]])
+        y = np.array([[4., 1., 2.], [1., 3., 2.]])
+        result = normalized_ensemble(x, y)
+        np.testing.assert_allclose(result, normalized_ensemble(12 * x + 7, 3 * y - 4))
+        centered = y[1] - y[1].mean()
+        np.testing.assert_allclose(result[1], 0.25 * centered / np.linalg.norm(centered))
+        with self.assertRaisesRegex(ValueError, "Non-finite"):
+            normalized_ensemble(np.array([[np.nan]]), np.array([[1.]]))
+
     def test_run_uses_configured_model_not_selection_winner(self):
         genes = ["a", "b", "c"]
         train = pd.DataFrame([
@@ -185,7 +195,7 @@ class PredictionTests(unittest.TestCase):
         }
         test_predictions = {
             "ridge_a1_cells0.5": np.array([[1., 2., 3.]]),
-            "kernel_residual": np.array([[4., 5., 6.]]),
+            "kernel_residual": np.array([[1., 2., 3.]]),
         }
         train["line"] = "A"
         with tempfile.TemporaryDirectory() as temp:
@@ -193,14 +203,15 @@ class PredictionTests(unittest.TestCase):
             pd.DataFrame({"id": ["test1"]}).to_csv(data_dir / "sample_submission.csv", index=False)
             with patch("solution.load_data", return_value=(train, test, genes)), \
                  patch("solution.predict_candidates", side_effect=[validation, test_predictions]), \
-                 patch("solution.predict_extended", return_value=np.array([[0., 0., 0.], [0., 0., 0.]])), \
+                 patch("solution.predict_extended", side_effect=[np.array([[3., 2., 1.], [3., 2., 1.]]), np.array([[3., 1., 2.]])]), \
                  patch("solution.selection_mask", return_value=np.array([True, False])):
                 run(data_dir, data_dir / "out")
             results = json.loads((data_dir / "out" / "validation.json").read_text())
             self.assertEqual(results["selection_best_model"], "ridge_a1_cells0.5")
-            self.assertEqual(results["selected_model"], "kernel_residual")
+            self.assertEqual(results["selected_model"], "ensemble_kernel_all")
             output = pd.read_csv(data_dir / "out" / "submission.csv")
-            np.testing.assert_allclose(output[genes].to_numpy(dtype=float), [[4., 5., 6.]])
+            expected = normalized_ensemble(test_predictions["kernel_residual"], np.array([[3., 1., 2.]]))
+            np.testing.assert_allclose(output[genes].to_numpy(dtype=float), expected, rtol=1e-9)
 
 
 if __name__ == "__main__":

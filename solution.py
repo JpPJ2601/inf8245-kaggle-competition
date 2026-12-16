@@ -21,7 +21,7 @@ CELL_POWERS = (0.5, 1.0)
 NEIGHBORS = (10, 30)
 KERNEL_PENALTIES = (0.01, 0.1)
 PCR_RANKS = (32, 128)
-SUBMISSION_MODEL = "kernel_residual"
+SUBMISSION_MODEL = "ensemble_kernel_all"
 
 
 def load_data(data_dir):
@@ -134,6 +134,21 @@ def residual_kernel(x, y, query):
         @ ((eigenvectors.T @ (residual - mean)) / (eigenvalues[:, None] + 0.001 * len(x)))
         + mean + 0.25 * query
     )
+
+
+def normalized_ensemble(kernel, linear, linear_weight=0.25):
+    """Combine response directions without letting their scales dominate."""
+    if kernel.shape != linear.shape or not 0 <= linear_weight <= 1:
+        raise ValueError("Invalid ensemble predictions or weight.")
+    if not np.isfinite(kernel).all() or not np.isfinite(linear).all():
+        raise ValueError("Non-finite ensemble predictions.")
+
+    def direction(values):
+        centered = values - values.mean(axis=1, keepdims=True)
+        norms = np.linalg.norm(centered, axis=1, keepdims=True)
+        return np.divide(centered, norms, out=np.zeros_like(centered), where=norms > 0)
+
+    return (1 - linear_weight) * direction(kernel) + linear_weight * direction(linear)
 
 
 def advanced_predictions(x, y, x_query):
@@ -485,6 +500,9 @@ def run(data_dir, output_dir):
     print("Computing validation predictions...", flush=True)
     candidates = predict_candidates(observed, validation, genes)
     candidates["ridge_residual_all"] = predict_extended(observed, validation, genes)
+    candidates["ensemble_kernel_all"] = normalized_ensemble(
+        candidates["kernel_residual"], candidates["ridge_residual_all"]
+    )
     truth = validation[genes].to_numpy(dtype=np.float64)
     targets = validation["target_gene"].to_numpy()
     select = selection_mask(targets)
@@ -523,7 +541,11 @@ def run(data_dir, output_dir):
     (output_dir / "validation.json").write_text(json.dumps(results, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(results, indent=2), flush=True)
     print("Fitting on all released data and predicting test rows...", flush=True)
-    if chosen == "ridge_residual_all":
+    if chosen == "ensemble_kernel_all":
+        kernel = predict_candidates(train, test, genes, include_advanced=False)["kernel_residual"]
+        linear = predict_extended(train, test, genes)
+        predictions = normalized_ensemble(kernel, linear)
+    elif chosen == "ridge_residual_all":
         predictions = predict_extended(train, test, genes)
     else:
         predictions = predict_candidates(train, test, genes, include_advanced=chosen in {
