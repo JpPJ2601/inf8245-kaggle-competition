@@ -101,6 +101,18 @@ class ModelExperimentTests(unittest.TestCase):
             def predict(self, x):
                 return np.broadcast_to(self.mean, (len(x), *np.shape(self.mean))).copy()
 
+        class FakeLightGBM(FakeRegressor):
+            def fit(self, x, y):
+                if not isinstance(x, pd.DataFrame):
+                    raise AssertionError("LightGBM training features must be named.")
+                self.columns = x.columns
+                super().fit(x, y)
+
+            def predict(self, x):
+                if not isinstance(x, pd.DataFrame) or not x.columns.equals(self.columns):
+                    raise AssertionError("LightGBM prediction feature names must match training.")
+                return super().predict(x)
+
         modules = {}
         for name in ("sklearn", "sklearn.decomposition", "sklearn.gaussian_process",
                      "sklearn.gaussian_process.kernels", "sklearn.linear_model", "lightgbm", "xgboost"):
@@ -109,7 +121,7 @@ class ModelExperimentTests(unittest.TestCase):
         modules["sklearn.gaussian_process"].GaussianProcessRegressor = FakeRegressor
         modules["sklearn.gaussian_process.kernels"].RBF = FakeRegressor
         modules["sklearn.linear_model"].BayesianRidge = FakeRegressor
-        modules["lightgbm"].LGBMRegressor = FakeRegressor
+        modules["lightgbm"].LGBMRegressor = FakeLightGBM
         modules["xgboost"].XGBRegressor = FakeRegressor
         rng = np.random.default_rng(42)
         x, y, q = rng.normal(size=(25, 3)), rng.normal(size=(25, 3)), rng.normal(size=(2, 3))

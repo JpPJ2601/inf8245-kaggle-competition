@@ -109,6 +109,9 @@ def component_predictions(x, y, q):
     output_pca = PCA(n_components=n_outputs, svd_solver="randomized", random_state=42)
     xp = input_pca.fit_transform(x)
     qp = input_pca.transform(q)
+    feature_names = [f"pca_{i}" for i in range(n_inputs)]
+    xp_named = pd.DataFrame(xp, columns=feature_names)
+    qp_named = pd.DataFrame(qp, columns=feature_names)
     yp = output_pca.fit_transform(residual)
     models = {
         "bayesian_ridge_pca": lambda: BayesianRidge(),
@@ -133,10 +136,11 @@ def component_predictions(x, y, q):
     }
     for name, factory in models.items():
         projected = np.empty((len(q), n_outputs))
+        fit_inputs, predict_inputs = (xp_named, qp_named) if name.startswith("lightgbm_") else (xp, qp)
         for j in range(n_outputs):
             model = factory()
-            model.fit(xp, yp[:, j])
-            projected[:, j] = model.predict(qp)
+            model.fit(fit_inputs, yp[:, j])
+            projected[:, j] = model.predict(predict_inputs)
         result[name] = output_pca.inverse_transform(projected) + 0.25 * q
     return result
 
