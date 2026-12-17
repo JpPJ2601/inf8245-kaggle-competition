@@ -117,6 +117,23 @@ sample submission. Scores may differ across numerical platforms; public
 leaderboard results and any final selection must be checked on Kaggle. If the
 course requires notebook reproduction, update `final.ipynb` accordingly.
 
+### SVR blend refinement experiment
+
+Run `python experiment_svr_refinement.py` to compare the submitted SVR blend
+with a grid of kernel bandwidths, ridge and SVR weights, and an optional
+destination-specific output covariance filter fitted only on observed training
+responses. It reports selection, reporting and a new masked-entry diagnostic
+and writes `outputs/svr_refinement_experiment.json`. These genes and splits
+have informed earlier experiments, so none is an independent test and small
+improvements after searching many candidates may not generalize. The baseline
+matches the submitted SVR blend's parameters.
+
+To retrain a specific candidate and create a separate CSV, run for example
+`python experiment_svr_refinement.py --submit b0.5_r0.4_s0.1_f0`.
+This does not overwrite existing submissions. Reproduction requires the same
+data, numerical platform and package versions; `final.ipynb` does not yet
+reproduce these experimental candidates.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
