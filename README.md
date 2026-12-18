@@ -146,6 +146,44 @@ as a separate file, for example:
 `python experiment_svr_parameters.py --submit pca16_c1_e005_blend0.1`.
 Existing submissions are not overwritten.
 
+### Hybrid quick candidates
+
+`python prepare_hybrid_candidates.py mean` averages the row-centered, unit-length
+directions of the saved PCA-32 champion and multitask-blend CSVs, with equal
+weight. `python prepare_hybrid_candidates.py svr30` recomputes the original
+kernel/ridge base and algebraically recovers the SVR direction from the saved
+85/15 champion; it checks that recovered directions are centered and have unit
+norm before constructing the 70/30 blend. The existing submissions are not
+overwritten. Both CSVs are checked against the sample format. Recovery assumes
+the same training data and numerical platform as the champion; the direction
+check is a consistency check, not an independent training run.
+
+For exploratory local scores of both quick blends, import
+`kaggle_hybrid_validation.ipynb` into Kaggle, attach the official data and run
+all cells (GPU is optional for the multitask network). It saves per-line,
+per-split results to `hybrid_validation_scores.csv`; it does not submit files.
+The notebook embeds snapshots of the Python sources; regenerate it with
+`python build_hybrid_validation_notebook.py` after changes to those sources.
+Both validation partitions have informed prior work and are not independent.
+
+### Joint-source model experiment
+
+Import `kaggle_joint_sources.ipynb` into Kaggle, attach the official data and
+run all cells. It compares the PCA-32/SVR champion with a model that uses all
+available source profiles together, their presence, cell counts, destination,
+and pairwise source interactions. The initial experiment projects the 500
+scored inputs and uses regularized ridge, not all 6,546 inputs.
+
+The notebook evaluates three gene-grouped folds and a separate entry mask
+weighted to match test destination and source-count strata. Both models use
+the same masked entries; other observations of each target remain available.
+Scores are exploratory because these genes were previously used in model
+development. It reports overall and per-line scores without generating or
+submitting a CSV. A 90-minute budget is checked between phases; a running
+phase is not interrupted and may overrun. Repeat the final cell in the same
+kernel to continue pending phases. Partial results are retained in memory, not
+across kernel restarts.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
