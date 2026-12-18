@@ -1,0 +1,242 @@
+{
+  "baseline": "public_svr_blend",
+  "configs": {
+    "pca8_c1_e005": [
+      8,
+      1.0,
+      0.05
+    ],
+    "pca16_c03_e005": [
+      16,
+      0.3,
+      0.05
+    ],
+    "pca16_c1_e005": [
+      16,
+      1.0,
+      0.05
+    ],
+    "pca16_c3_e005": [
+      16,
+      3.0,
+      0.05
+    ],
+    "pca32_c1_e005": [
+      32,
+      1.0,
+      0.05
+    ]
+  },
+  "blend_weights": [
+    0.05,
+    0.1,
+    0.15
+  ],
+  "candidates": {
+    "pca8_c1_e005_blend0.05": {
+      "official": {
+        "overall": 0.6341036950831289,
+        "selection": 0.6318094177401924,
+        "reporting": 0.6361996091321409
+      },
+      "diagnostic": {
+        "overall": 0.6182561004059329,
+        "selection": 0.6391772271220544,
+        "reporting": 0.5966668339144463
+      }
+    },
+    "pca8_c1_e005_blend0.1": {
+      "official": {
+        "overall": 0.6341788976995797,
+        "selection": 0.631822789443005,
+        "reporting": 0.6363312967594194
+      },
+      "diagnostic": {
+        "overall": 0.6181082422083509,
+        "selection": 0.638948054733114,
+        "reporting": 0.5966028867686254
+      }
+    },
+    "pca8_c1_e005_blend0.15": {
+      "official": {
+        "overall": 0.6340811328287465,
+        "selection": 0.6316578212586323,
+        "reporting": 0.6362949248014441
+      },
+      "diagnostic": {
+        "overall": 0.6177836445551141,
+        "selection": 0.6385333739793035,
+        "reporting": 0.5963712491213696
+      }
+    },
+    "pca16_c03_e005_blend0.05": {
+      "official": {
+        "overall": 0.6341469479487359,
+        "selection": 0.6318435449943399,
+        "reporting": 0.6362511986085432
+      },
+      "diagnostic": {
+        "overall": 0.6182658480340713,
+        "selection": 0.6392210432261259,
+        "reporting": 0.5966414250514519
+      }
+    },
+    "pca16_c03_e005_blend0.1": {
+      "official": {
+        "overall": 0.634294229165675,
+        "selection": 0.6319183259022441,
+        "reporting": 0.6364647117554323
+      },
+      "diagnostic": {
+        "overall": 0.6181619432236491,
+        "selection": 0.6390666674332577,
+        "reporting": 0.5965896030712189
+      }
+    },
+    "pca16_c03_e005_blend0.15": {
+      "official": {
+        "overall": 0.6342977856151683,
+        "selection": 0.6318421139191744,
+        "reporting": 0.6365411398562064
+      },
+      "diagnostic": {
+        "overall": 0.6179164932030182,
+        "selection": 0.6387585950892886,
+        "reporting": 0.5964087752884437
+      }
+    },
+    "pca16_c1_e005_blend0.05": {
+      "official": {
+        "overall": 0.6342011407033634,
+        "selection": 0.6319572959820788,
+        "reporting": 0.6362509825368372
+      },
+      "diagnostic": {
+        "overall": 0.618435884642753,
+        "selection": 0.6394152575439467,
+        "reporting": 0.596786511808587
+      }
+    },
+    "pca16_c1_e005_blend0.1": {
+      "official": {
+        "overall": 0.6344214821979325,
+        "selection": 0.6321680030178213,
+        "reporting": 0.6364801254946082
+      },
+      "diagnostic": {
+        "overall": 0.6185130083719257,
+        "selection": 0.6394720668087434,
+        "reporting": 0.5968845987674651
+      }
+    },
+    "pca16_c1_e005_blend0.15": {
+      "official": {
+        "overall": 0.6345184137977248,
+        "selection": 0.6322516203984511,
+        "reporting": 0.6365892201657402
+      },
+      "diagnostic": {
+        "overall": 0.618460196680433,
+        "selection": 0.6393929753581251,
+        "reporting": 0.5968589061088422
+      }
+    },
+    "pca16_c3_e005_blend0.05": {
+      "official": {
+        "overall": 0.6341474250447885,
+        "selection": 0.6319101633451979,
+        "reporting": 0.6361912530248389
+      },
+      "diagnostic": {
+        "overall": 0.6184600855777332,
+        "selection": 0.6395168101672583,
+        "reporting": 0.5967308907418364
+      }
+    },
+    "pca16_c3_e005_blend0.1": {
+      "official": {
+        "overall": 0.6343012081945394,
+        "selection": 0.6320633732814637,
+        "reporting": 0.6363455598280181
+      },
+      "diagnostic": {
+        "overall": 0.6185411753311708,
+        "selection": 0.6396639832132025,
+        "reporting": 0.5967437867582961
+      }
+    },
+    "pca16_c3_e005_blend0.15": {
+      "official": {
+        "overall": 0.6343183476004742,
+        "selection": 0.6320790338301436,
+        "reporting": 0.6363640502291612
+      },
+      "diagnostic": {
+        "overall": 0.61847093778339,
+        "selection": 0.6396630987647802,
+        "reporting": 0.5966019812417164
+      }
+    },
+    "pca32_c1_e005_blend0.05": {
+      "official": {
+        "overall": 0.6342241728885697,
+        "selection": 0.6319992760888985,
+        "reporting": 0.6362567050383509
+      },
+      "diagnostic": {
+        "overall": 0.6185217777462371,
+        "selection": 0.6395216125716429,
+        "reporting": 0.5968512895132334
+      }
+    },
+    "pca32_c1_e005_blend0.1": {
+      "official": {
+        "overall": 0.6344928740429495,
+        "selection": 0.6322769486220772,
+        "reporting": 0.6365172104796356
+      },
+      "diagnostic": {
+        "overall": 0.6187105418991163,
+        "selection": 0.6397131869381284,
+        "reporting": 0.597037153705166
+      }
+    },
+    "pca32_c1_e005_blend0.15": {
+      "official": {
+        "overall": 0.6346643946617723,
+        "selection": 0.6324533603923584,
+        "reporting": 0.6366842628361146
+      },
+      "diagnostic": {
+        "overall": 0.618795911379409,
+        "selection": 0.6397981656159898,
+        "reporting": 0.5971229264686062
+      }
+    },
+    "kernel_ridge_only": {
+      "official": {
+        "overall": 0.6338603939078652,
+        "selection": 0.631622769775685,
+        "reporting": 0.6359045529845714
+      },
+      "diagnostic": {
+        "overall": 0.618231777456776,
+        "selection": 0.6392256180020699,
+        "reporting": 0.5965674749379798
+      }
+    },
+    "public_svr_blend": {
+      "official": {
+        "overall": 0.6344214821979325,
+        "selection": 0.6321680030178213,
+        "reporting": 0.6364801254946082
+      },
+      "diagnostic": {
+        "overall": 0.6185130083719257,
+        "selection": 0.6394720668087434,
+        "reporting": 0.5968845987674651
+      }
+    }
+  },
+  "note": "All validation groups have informed previous work; these are exploratory scores."
+}

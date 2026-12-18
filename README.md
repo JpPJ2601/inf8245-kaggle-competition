@@ -134,6 +134,18 @@ This does not overwrite existing submissions. Reproduction requires the same
 data, numerical platform and package versions; `final.ipynb` does not yet
 reproduce these experimental candidates.
 
+### SVR hyperparameter experiment
+
+Run `python experiment_svr_parameters.py` to test five SVR configurations
+(output PCA rank 8, 16 or 32; RBF `C` 0.3, 1 or 3) and blend weights 0.05,
+0.1 or 0.15 against the current kernel/ridge baseline. It evaluates the
+selection and reporting subsets plus a newly seeded masked-entry diagnostic,
+writing `outputs/svr_parameter_experiment.json`. These are exploratory
+comparisons, not independent estimates. A specific candidate can be retrained
+as a separate file, for example:
+`python experiment_svr_parameters.py --submit pca16_c1_e005_blend0.1`.
+Existing submissions are not overwritten.
+
 ### Residual kernel experiment
 
 Run `python experiment_kernel.py` to compare 27 combinations of residual RBF
